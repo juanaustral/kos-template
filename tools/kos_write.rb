@@ -314,7 +314,26 @@ end
 # --- Proyecto nuevo: archivos que el validador exige juntos (manifest, project.md, registro) ---
 ESTADOS_PROYECTO = { "activo" => "active", "pausado" => "paused", "archivado" => "archived", "finalizado" => "finished" }.freeze
 ESTADOS_CAMBIO = { "activo" => "active", "activo-operativo" => "active-operational", "pausado" => "paused", "postergado" => "deferred", "en-planificacion" => "planning", "archivado" => "archived", "finalizado" => "finished", "cerrado" => "finished" }.freeze
-ETIQUETAS_ESTADO = { "activo-operativo" => "activo operativo", "en-planificacion" => "en planificación" }.freeze
+# El comando acepta el nombre en español o en inglés. Adentro se usa la clave en español.
+ALIASES_ESTADO = ESTADOS_CAMBIO.keys.to_h { |k| [k, k] }.merge(
+  "active" => "activo", "paused" => "pausado", "archived" => "archivado", "finished" => "finalizado", "closed" => "cerrado",
+  "deferred" => "postergado", "planning" => "en-planificacion", "active-operational" => "activo-operativo"
+).freeze
+VISIBLE_ESTADO = {
+  "es" => { "activo" => "activo", "pausado" => "pausado", "archivado" => "archivado", "finalizado" => "finalizado", "cerrado" => "cerrado", "postergado" => "postergado", "en-planificacion" => "en planificación", "activo-operativo" => "activo operativo" },
+  "en" => { "activo" => "active", "pausado" => "paused", "archivado" => "archived", "finalizado" => "finished", "cerrado" => "closed", "postergado" => "deferred", "en-planificacion" => "planning", "activo-operativo" => "active operational" }
+}.freeze
+
+def canon_estado(raw, tabla)
+  key = ALIASES_ESTADO[raw.to_s.strip.downcase]
+  key if key && tabla.key?(key)
+end
+
+def visible_estado(canon) = VISIBLE_ESTADO[EN ? "en" : "es"].fetch(canon)
+
+def estados_validos(tabla)
+  tabla.keys.map { |k| v = VISIBLE_ESTADO["en"][k]; v == k ? k : "#{k} (#{v})" }.join(", ")
+end
 
 def update_project_status(text, id, lifecycle)
   raise KosError, "No existe el archivo del proyecto en HEAD" if text.nil?
@@ -353,7 +372,11 @@ INDICE_VIGENTES = "projects/index.md"
 INDICE_ARCHIVADOS = "projects/archivados.md"
 ESTADOS_CERRADOS = %w[archivado finalizado cerrado].freeze
 
-def indice_para(estado) = ESTADOS_CERRADOS.include?(estado) ? INDICE_ARCHIVADOS : INDICE_VIGENTES
+# Si no existe el índice de archivados (una instalación nueva de la plantilla), la fila se queda en index.md.
+def indice_para(estado)
+  return INDICE_VIGENTES unless ESTADOS_CERRADOS.include?(estado)
+  head_text(INDICE_ARCHIVADOS) ? INDICE_ARCHIVADOS : INDICE_VIGENTES
+end
 
 def project_row_index(lines, id) = lines.index { |line| line.start_with?("|") && line.include?("`projects/#{id}`") }
 
@@ -370,15 +393,17 @@ def index_changes_for_status(id, estado, visible, detail, label)
 end
 
 def update_project_status_line(text, id, visible, note)
-  raise KosError, "projects/#{id}/project.md no existe en HEAD" if text.nil?
+  raise KosError, t("projects/#{id}/project.md no existe en HEAD", "projects/#{id}/project.md does not exist in HEAD") if text.nil?
   lines = text.lines
-  idx = lines.index { |line| line.start_with?("Estado:") }
-  raise KosError, "Falta la línea Estado: en projects/#{id}/project.md" unless idx
-  previous = lines[idx].sub(/^Estado:\s*/, "").strip
+  idx = lines.index { |line| line.start_with?("Estado:", "Status:") }
+  raise KosError, t("Falta la línea Estado: en projects/#{id}/project.md", "Missing the Status: line in projects/#{id}/project.md") unless idx
+  previous = lines[idx].sub(/^(Estado|Status):\s*/, "").strip
   # Si la ficha ya dice este estado, no se pisa (se conservan fecha y detalle)
-  return text if previous.downcase.match?(/\A#{Regexp.escape(visible.downcase)}(?! operativo)(\s|\(|;|[.,]|\z)/) && note.to_s.strip.empty?
+  return text if previous.downcase.match?(/\A#{Regexp.escape(visible.downcase)}(?! operativo| operational)(\s|\(|;|[.,]|\z)/) && note.to_s.strip.empty?
   detail = "#{TODAY}#{note.to_s.strip.empty? ? "" : "; #{note.strip}"}"
-  lines[idx] = "Estado: #{visible.capitalize} (#{detail}); antes: #{previous}\n"
+  prefijo = EN ? "Status" : "Estado"
+  antes = EN ? "before" : "antes"
+  lines[idx] = "#{prefijo}: #{visible.capitalize} (#{detail}); #{antes}: #{previous}\n"
   lines.join
 end
 
@@ -393,17 +418,28 @@ end
 def new_project_files(o)
   id = o[:id]
   lifecycle = ESTADOS_PROYECTO.fetch(o[:estado])
-  manifest = "schema_version: 1\nproject_id: #{id}\nname: #{o[:nombre].strip.to_json}\nlifecycle: #{lifecycle}\npriority: #{o[:prioridad]}\nowner: titular\n" \
-             "context:\n  global: [constitution]\n  areas: []\n  project: [\"project:#{id}\"]\nskills: {enabled: [], planned: []}\n" \
+  visible = visible_estado(o[:estado])
+  nombre = o[:nombre].strip
+  codigo = o[:codigo].to_s.strip
+  codigo = codigo.empty? ? t("todavía no hay (a definir)", "not set yet") : codigo
+  manifest = "schema_version: 1\nproject_id: #{id}\nname: #{nombre.to_json}\nlifecycle: #{lifecycle}\npriority: #{o[:prioridad]}\nowner: titular\n" \
+             "context:\n  areas: []\nskills: {enabled: [], planned: []}\n" \
              "tools:\n  read: [projects/#{id}]\n  write: [projects/#{id}]\nmemory: {scope: \"project:#{id}\", cross_project: deny}\n" \
-             "dependencies: {read_only: []}\nsecurity: {max_autonomy: A2, sensitivity: internal}\ndefinition_of_done:\n  - codigo-en-repositorio\n  - ningun-despliegue-sin-aprobacion-de-titular\n"
-  codigo = o[:codigo].to_s.strip.empty? ? "todavía no hay (a definir)" : o[:codigo].strip
-  project = "# #{o[:nombre].strip}\n\nID: `#{id}`\nAlcance: `project:#{id}`\nEstado: #{o[:estado].capitalize}\nPropietario: titular\nRegistrado: #{TODAY}\n\n" \
-            "## Objetivo\n\n#{o[:objetivo].strip}\n\n## Dónde vive cada cosa\n\n- **Estado y tareas:** este proyecto y `tareas.md`.\n- **Código:** #{codigo}.\n- **Links:** `links.md`.\n\n" \
-            "## Próxima acción\n\nDefinir las primeras tareas en `tareas.md`.\n"
-  tareas = "# Tareas — #{id}\n\nConvención en `ONBOARDING/RECETAS.md`.\n\n## En curso\n\n## Por hacer\n\n## Backlog\n\n## Bloqueadas\n\n## Hechas\n"
-  links = "# Links — #{id}\n\n- (sin links todavía)\n"
-  { "projects/#{id}/manifest.yaml" => manifest, "projects/#{id}/project.md" => project, "projects/#{id}/tareas.md" => tareas, "projects/#{id}/links.md" => links }
+             "security: {max_autonomy: A2, sensitivity: internal}\ndefinition_of_done:\n  - codigo-en-repositorio\n  - ningun-despliegue-sin-aprobacion-de-titular\n"
+  if EN
+    project = "# #{nombre}\n\nID: `#{id}`\nScope: `project:#{id}`\nStatus: #{visible.capitalize}\nOwner: titular\nRegistered: #{TODAY}\n\n" \
+              "## Goal\n\n#{o[:objetivo].strip}\n\n## Where things live\n\n- **Status and tasks:** this project and `#{L[:tasks]}`.\n- **Code:** #{codigo}.\n- **Links:** `links.md`.\n\n" \
+              "## Next action\n\nAdd the first tasks in `#{L[:tasks]}`.\n"
+    tareas = "# Tasks — #{id}\n\n## In progress\n\n## To do\n\n## Backlog\n\n## Blocked\n\n## Done\n"
+    links = "# Links — #{id}\n\n- (no links yet)\n"
+  else
+    project = "# #{nombre}\n\nID: `#{id}`\nAlcance: `project:#{id}`\nEstado: #{visible.capitalize}\nPropietario: titular\nRegistrado: #{TODAY}\n\n" \
+              "## Objetivo\n\n#{o[:objetivo].strip}\n\n## Dónde vive cada cosa\n\n- **Estado y tareas:** este proyecto y `#{L[:tasks]}`.\n- **Código:** #{codigo}.\n- **Links:** `links.md`.\n\n" \
+              "## Próxima acción\n\nDefinir las primeras tareas en `#{L[:tasks]}`.\n"
+    tareas = "# Tareas — #{id}\n\nConvención en `ONBOARDING/RECETAS.md`.\n\n## En curso\n\n## Por hacer\n\n## Backlog\n\n## Bloqueadas\n\n## Hechas\n"
+    links = "# Links — #{id}\n\n- (sin links todavía)\n"
+  end
+  { "projects/#{id}/manifest.yaml" => manifest, "projects/#{id}/project.md" => project, "projects/#{id}/#{L[:tasks]}" => tareas, "projects/#{id}/links.md" => links }
 end
 
 begin
@@ -472,8 +508,10 @@ begin
     id = opts[:id].strip
     raise KosError.new(t("Id inválido '#{id}': usa minúsculas, números y guiones (ej.: mi-proyecto)", "Invalid id '#{id}': use lowercase letters, digits and hyphens (e.g. my-project)"), 2) unless id.match?(/\A[a-z0-9]+(-[a-z0-9]+)*\z/) && id.size <= 60
     opts[:id] = id
-    opts[:estado] = (opts[:estado] || "activo").strip.downcase
-    raise KosError.new(t("Estado inválido '#{opts[:estado]}': #{ESTADOS_PROYECTO.keys.join(", ")}", "Invalid status '#{opts[:estado]}': #{ESTADOS_PROYECTO.keys.join(", ")}"), 2) unless ESTADOS_PROYECTO.key?(opts[:estado])
+    pedido = (opts[:estado] || "activo").strip.downcase
+    canon = canon_estado(pedido, ESTADOS_PROYECTO)
+    raise KosError.new(t("Estado inválido '#{pedido}': #{estados_validos(ESTADOS_PROYECTO)}", "Invalid status '#{pedido}': #{estados_validos(ESTADOS_PROYECTO)}"), 2) unless canon
+    opts[:estado] = canon
     opts[:prioridad] = (opts[:prioridad] || "3").strip
     raise KosError.new(t("--prioridad debe ser un número del 1 al 5", "--prioridad must be a number from 1 to 5"), 2) unless opts[:prioridad].match?(/\A[1-5]\z/)
     [:nombre, :objetivo, :codigo, :nota].each { |k| raise KosError.new(t("--#{k} no puede tener saltos de línea", "--#{k} cannot contain line breaks"), 2) if k != :objetivo && opts[k].to_s.match?(/[\r\n]/) }
@@ -482,7 +520,8 @@ begin
       changes = new_project_files(opts).transform_values { |text| ->(_) { text } }
       changes[KosPendientes::RUTA] = ->(_) { KosPendientes.generar(ROOT) }
       changes["registry/projects.yaml"] = ->(tx) { append_project_registry(tx, id, opts[:nombre].strip, ESTADOS_PROYECTO[opts[:estado]], opts[:prioridad], opts[:nota]) }
-      row = "| #{opts[:nombre].strip.tr("|", "/")} | #{opts[:estado]} | #{opts[:prioridad]} | `projects/#{id}` | #{opts[:codigo].to_s.strip.empty? ? "sin código todavía" : opts[:codigo].strip.tr("|", "/")} |"
+      codigo_fila = opts[:codigo].to_s.strip.empty? ? t("sin código todavía", "no code yet") : opts[:codigo].strip.tr("|", "/")
+      row = "| #{opts[:nombre].strip.tr("|", "/")} | #{visible_estado(opts[:estado])} | #{opts[:prioridad]} | `projects/#{id}` | #{codigo_fila} |"
       changes[indice_para(opts[:estado])] = ->(tx) { append_table_row(tx, row) }
       puts transact(changes, agente, opts[:mensaje] || "#{id}: alta del proyecto")
       puts "projects/#{id}/"
@@ -491,11 +530,12 @@ begin
     need(opts, :id, :estado)
     id = opts[:id].strip
     raise KosError.new(t("Id inválido '#{id}'", "Invalid id '#{id}'"), 2) unless id.match?(/\A[a-z0-9]+(-[a-z0-9]+)*\z/) && id.size <= 60
-    estado = opts[:estado].strip.downcase
-    raise KosError.new(t("Estado inválido '#{estado}': #{ESTADOS_CAMBIO.keys.join(", ")}", "Invalid status '#{estado}': #{ESTADOS_CAMBIO.keys.join(", ")}"), 2) unless ESTADOS_CAMBIO.key?(estado)
+    pedido = opts[:estado].strip.downcase
+    estado = canon_estado(pedido, ESTADOS_CAMBIO)
+    raise KosError.new(t("Estado inválido '#{pedido}': #{estados_validos(ESTADOS_CAMBIO)}", "Invalid status '#{pedido}': #{estados_validos(ESTADOS_CAMBIO)}"), 2) unless estado
     raise KosError.new(t("--nota no puede tener saltos de línea ni |", "--note cannot contain line breaks or |"), 2) if opts[:nota].to_s.match?(/[\r\n|]/)
     lifecycle = ESTADOS_CAMBIO.fetch(estado)
-    visible = ETIQUETAS_ESTADO.fetch(estado, estado)
+    visible = visible_estado(estado)
     with_lock do
       changes = {
         "projects/#{id}/manifest.yaml" => ->(tx) { update_project_status(tx, id, lifecycle) },

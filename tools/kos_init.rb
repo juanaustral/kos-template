@@ -6,6 +6,7 @@ ARGV.map! { |a| a.dup.force_encoding(Encoding::UTF_8) }
 # kos_init.rb — Asistente de instalación de KOS.
 #
 # Uso interactivo:   ruby tools/kos_init.rb
+# Sin terminal:      hace falta --si. Si falta un dato, avisa el valor por defecto.
 # Sin preguntas:     ruby tools/kos_init.rb --si --nombre "Ana" --trato tú \
 #                      --areas "Trabajo,Salud" --modulos listas,finanzas --ias claude-code,cursor
 # Agregar un módulo: ruby tools/kos_init.rb --solo-modulo listas
@@ -55,7 +56,7 @@ OptionParser.new do |o|
   o.on("--modulos LISTA", "Módulos: #{MODULES.join(", ")}") { |v| opts[:modulos] = v }
   o.on("--ias LISTA", "IAs: #{IAS.join(", ")}") { |v| opts[:ias] = v }
   o.on("--aprobadores LISTA", "--approvers LIST", "Quién aprueba skills / skill approvers") { |v| opts[:aprobadores] = v }
-  o.on("--si", "No preguntar; usar opciones y valores por defecto") { opts[:si] = true }
+  o.on("--si", "No preguntar; si falta un dato, avisar y usar el valor por defecto") { opts[:si] = true }
   o.on("--solo-modulo NOMBRE", "--only-module NAME", "Instalar solo un módulo en un KOS ya instalado") { |v| opts[:solo_modulo] = v }
   o.on("--lang IDIOMA", "es (por defecto) o en (English)") { |v| opts[:lang] = v }
   o.on("--rellenar", "--refill", "Completar marcadores {{...}} con los datos de kos.yaml (después de actualizar)") { opts[:rellenar] = true }
@@ -72,6 +73,7 @@ TEXTS = {
     trato: "¿Trato? (tú, vos, usted)", estilo: "¿Estilo de respuesta?",
     areas: "Áreas de tu vida o trabajo (separadas por coma)", modulos: "Módulos opcionales (listas, finanzas; vacío = ninguno)",
     ias: "IAs que usas", aprobadores: "Personas que aprueban skills (separadas por coma)", defaults: ["Dueño", "español", "tú", "directo y breve, sin relleno ni emojis", "Trabajo,Personal"],
+    no_tty: "No hay una terminal interactiva: no uso valores por defecto sin que lo pidas.\nPara aceptarlos, repetí con --si (Dueño; español; tú; directo y breve, sin relleno ni emojis; Trabajo,Personal).\nO pasá --nombre --idioma --trato --estilo --areas --modulos --ias --aprobadores.\nNo se cambió nada.",
     done: "Listo.", errors: "Hay errores: revísalos arriba.",
     next: "Próximos pasos:\n1. Guarda este estado:  git add -A && git commit -m \"KOS instalado\"\n2. Conecta tu primera IA: docs/manual/03-conectar-tus-ias.md\n3. Pídele: \"Lee AGENTS.md y resúmeme KOS en cinco líneas.\""
   },
@@ -81,6 +83,7 @@ TEXTS = {
     trato: "Form of address? (informal, formal)", estilo: "Answer style?",
     areas: "Areas of your life or work (comma-separated)", modulos: "Optional modules (lists, finance; empty = none)",
     ias: "AIs you use", aprobadores: "People who approve skills (comma-separated)", defaults: ["Owner", "English", "informal", "direct and brief, no fluff or emojis", "Work,Personal"],
+    no_tty: "There is no interactive terminal: I will not use defaults unless you ask.\nTo accept them, run again with --si (Owner; English; informal; direct and brief, no fluff or emojis; Work,Personal).\nOr pass --nombre --idioma --trato --estilo --areas --modulos --ias --aprobadores.\nNothing was changed.",
     done: "Done.", errors: "There are errors: see above.",
     next: "Next steps:\n1. Save this state:  git add -A && git commit -m \"KOS installed\"\n2. Connect your first AI: docs/manual/03-connect-your-ais.md\n3. Ask it: \"Read AGENTS.md and summarize KOS in five lines.\""
   }
@@ -103,12 +106,19 @@ def apply_locale(lang)
 end
 
 def ask(question, default, opts)
-  return default if opts[:si] || !$stdin.tty?
+  return default if opts[:si]
   print "#{question} [#{default}]: "
   answer = $stdin.gets.to_s.strip
   answer.empty? ? default : answer
 rescue Interrupt
   abort "\nCancelado: no se cambió nada. / Cancelled: nothing was changed."
+end
+
+# --si sin ese dato: se usa el valor por defecto, pero se dice cuál.
+def aviso_omision(lang, flag, valor)
+  mostrado = valor.to_s.empty? ? (lang == "en" ? "(none)" : "(ninguno)") : valor
+  say(lang == "en" ? "Notice: --#{flag} was not given; using the default \"#{mostrado}\"."
+                   : "Aviso: no pasaste --#{flag}; uso el valor por defecto «#{mostrado}».")
 end
 
 def list(value) = value.to_s.split(",").map(&:strip).reject(&:empty?)
@@ -307,14 +317,29 @@ end
 t = TEXTS[lang]
 d = t[:defaults]
 
+unless opts[:si] || $stdin.tty?
+  abort t[:no_tty]
+end
+
 say t[:welcome]
+avisar = lambda do |flag, valor|
+  aviso_omision(lang, flag, valor) if opts[:si] && !opts.key?(flag)
+end
+avisar.call(:nombre, opts[:nombre] || d[0])
 nombre = ask(t[:nombre], opts[:nombre] || d[0], opts)
+avisar.call(:idioma, opts[:idioma] || d[1])
 idioma = ask(t[:idioma], opts[:idioma] || d[1], opts)
+avisar.call(:trato, opts[:trato] || d[2])
 trato = ask(t[:trato], opts[:trato] || d[2], opts)
+avisar.call(:estilo, opts[:estilo] || d[3])
 estilo = ask(t[:estilo], opts[:estilo] || d[3], opts)
+avisar.call(:areas, opts[:areas] || d[4])
 areas = list(ask(t[:areas], opts[:areas] || d[4], opts))
+avisar.call(:modulos, opts[:modulos] || "")
 modulos = list(ask(t[:modulos], opts[:modulos] || "", opts))
+avisar.call(:ias, opts[:ias] || "")
 ias = list(ask("#{t[:ias]} (#{IAS.join(", ")})", opts[:ias] || "", opts))
+avisar.call(:aprobadores, opts[:aprobadores] || nombre)
 aprobadores = list(ask(t[:aprobadores], opts[:aprobadores] || nombre, opts))
 (modulos - MODULES).each { |m| abort "Módulo desconocido / unknown module: #{m}. No se cambió nada / nothing was changed." }
 (ias - IAS).each { |i| abort "IA desconocida / unknown AI: #{i}. No se cambió nada / nothing was changed." }

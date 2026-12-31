@@ -148,10 +148,20 @@ Dir.mktmpdir("kos-update-") do |tmp|
   end
   plan[:conflicto].each { |rel| FileUtils.cp(fresh.join(rel), ROOT.join(rel + KosMotor::NEW_SUFFIX), preserve: true) }
   plan[:borrar].each { |rel| FileUtils.rm_f(ROOT.join(rel)) }
-  hook = ROOT.join(".git/hooks/pre-commit")
-  if !hook.exist? && fresh.join(".git/hooks/pre-commit").file?
-    FileUtils.mkdir_p(hook.dirname)
-    FileUtils.cp(fresh.join(".git/hooks/pre-commit"), hook, preserve: true)
+  # Hooks de Git: pre-commit (validador) y pre-push juntos. Si tienes hooks propios, no se tocan.
+  kos_hooks = %w[pre-commit pre-push].map { |n| ROOT.join("tools/hooks", n) }
+  if ROOT.join(".git").directory? && kos_hooks.all?(&:file?)
+    current = Open3.capture2("git", "-C", ROOT.to_s, "config", "--local", "--get", "core.hooksPath")[0].strip
+    own = Dir[ROOT.join(".git/hooks/*").to_s].reject do |p|
+      p.end_with?(".sample") || (File.basename(p) == "pre-commit" && File.read(p).include?("# KOS:"))
+    end
+    if current == "tools/hooks" || (current.empty? && own.empty?)
+      kos_hooks.each { |h| File.chmod(0o755, h.to_s) }
+      system("git", "-C", ROOT.to_s, "config", "core.hooksPath", "tools/hooks")
+    else
+      puts t("Tienes hooks de Git propios y no los cambié. Los controles de KOS están en tools/hooks/.",
+             "You have your own Git hooks and they were left as they are. The KOS checks are in tools/hooks/.")
+    end
   end
 
   # 4. Migraciones de datos: tools/migraciones/NNN-nombre.rb, en orden, de tu schema_version a la nueva.

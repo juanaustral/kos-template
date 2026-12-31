@@ -1,4 +1,4 @@
-# Zonas de tu KOS. Lo crítico es lo único que pide la aprobación explícita del titular (por email, con código y PIN).
+# Zonas de tu KOS. Lo crítico es lo único que pide la aprobación explícita del titular (con tu PIN; por email te llega el aviso con el cambio).
 # Todo lo que no figura acá es zona operativa: libre y reversible, siempre por tools/kos_write.rb.
 # Cambiar este archivo es en sí mismo un cambio crítico. Ver docs/manual/13-proteccion.md.
 version: 1

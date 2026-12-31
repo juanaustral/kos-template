@@ -91,13 +91,15 @@ end
 hp_out, = has_repo ? git_in(ROOT, "config", "core.hooksPath") : [""]
 pre_commit = ROOT.join("tools/hooks/pre-commit")
 pre_push = ROOT.join("tools/hooks/pre-push")
-hooks_cfg_ok = has_repo && hp_out.strip == "tools/hooks" && pre_commit.executable? && pre_push.executable?
+# En Windows no hay permiso de ejecución: Git corre el hook si el archivo existe.
+usable = ->(hook) { Gem.win_platform? ? hook.file? : hook.executable? }
+hooks_cfg_ok = has_repo && hp_out.strip == "tools/hooks" && usable.call(pre_commit) && usable.call(pre_push)
 
 if !hooks_cfg_ok
   faltan = []
   faltan << "core.hooksPath != tools/hooks" if hp_out.strip != "tools/hooks"
-  faltan << "pre-commit" unless pre_commit.executable?
-  faltan << "pre-push" unless pre_push.executable?
+  faltan << "pre-commit" unless usable.call(pre_commit)
+  faltan << "pre-push" unless usable.call(pre_push)
   record.call(false, t("Validador activo (pre-commit y pre-push)", "Validator active (pre-commit and pre-push)"), faltan.join(", "))
 elsif !has_head
   record.call(false, t("Validador activo (pre-commit y pre-push)", "Validator active (pre-commit and pre-push)"), t("no se pudo probar sin commit inicial", "cannot test without initial commit"))

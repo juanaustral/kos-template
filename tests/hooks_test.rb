@@ -80,6 +80,14 @@ Dir.mktmpdir do |t|
   sh(kos, "git", "reset", "-q", "--hard", "HEAD~1")
   out, st = sh(kos, "git", "push", "-q", "--force", "origin", "main")
   fallas << "pre-push NO bloqueó force tras doctor --arreglar: #{out}" if st.success?
+
+  # Actualizar una instalación anterior (hook viejo en .git/hooks) deja activos los dos hooks.
+  sh(kos, "git", "reset", "-q", "--hard", "origin/main")
+  sh(kos, "git", "config", "--unset", "core.hooksPath")
+  File.write(File.join(kos, ".git/hooks/pre-commit"), "#!/bin/sh\n# KOS: valida antes de cada commit.\nexec ruby tools/kos_validate.rb\n")
+  out, st = sh(kos, "ruby", "tools/kos_update.rb", "--desde", root)
+  hp, = sh(kos, "git", "config", "core.hooksPath")
+  fallas << "kos_update no activó core.hooksPath (#{out})" unless st.success? && hp.strip == "tools/hooks"
 end
 if fallas.empty? then puts "hooks_test: OK (H4 + pre-push)"; exit 0
 else puts "hooks_test FALLÓ:\n- #{fallas.join("\n- ")}"; exit 1 end

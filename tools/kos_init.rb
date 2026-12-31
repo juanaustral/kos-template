@@ -6,7 +6,7 @@ ARGV.map! { |a| a.dup.force_encoding(Encoding::UTF_8) }
 # kos_init.rb — Asistente de instalación de KOS.
 #
 # Uso interactivo:   ruby tools/kos_init.rb
-# Sin terminal:      hace falta --si. Si falta un dato, avisa el valor por defecto.
+# Sin terminal:      --si, o los ocho datos (--nombre ... --aprobadores). Con --si, avisa cada valor por defecto.
 # Sin preguntas:     ruby tools/kos_init.rb --si --nombre "Ana" --trato tú \
 #                      --areas "Trabajo,Salud" --modulos listas,finanzas --ias claude-code,cursor
 # Agregar un módulo: ruby tools/kos_init.rb --solo-modulo listas
@@ -73,7 +73,7 @@ TEXTS = {
     trato: "¿Trato? (tú, vos, usted)", estilo: "¿Estilo de respuesta?",
     areas: "Áreas de tu vida o trabajo (separadas por coma)", modulos: "Módulos opcionales (listas, finanzas; vacío = ninguno)",
     ias: "IAs que usas", aprobadores: "Personas que aprueban skills (separadas por coma)", defaults: ["Dueño", "español", "tú", "directo y breve, sin relleno ni emojis", "Trabajo,Personal"],
-    no_tty: "No hay una terminal interactiva: no uso valores por defecto sin que lo pidas.\nPara aceptarlos, repetí con --si (Dueño; español; tú; directo y breve, sin relleno ni emojis; Trabajo,Personal).\nO pasá --nombre --idioma --trato --estilo --areas --modulos --ias --aprobadores.\nNo se cambió nada.",
+    no_tty: "No hay una terminal interactiva: no uso valores por defecto sin que lo pidas.\nPara aceptarlos, vuelve a ejecutar con --si (Dueño; español; tú; directo y breve, sin relleno ni emojis; Trabajo,Personal).\nO indica los ocho datos: --nombre --idioma --trato --estilo --areas --modulos --ias --aprobadores (módulos e IAs pueden ir vacíos: \"\").\nNo se cambió nada.",
     done: "Listo.", errors: "Hay errores: revísalos arriba.",
     next: "Próximos pasos:\n1. Guarda este estado:  git add -A && git commit -m \"KOS instalado\"\n2. Conecta tu primera IA: docs/manual/03-conectar-tus-ias.md\n3. Pídele: \"Lee AGENTS.md y resúmeme KOS en cinco líneas.\""
   },
@@ -83,7 +83,7 @@ TEXTS = {
     trato: "Form of address? (informal, formal)", estilo: "Answer style?",
     areas: "Areas of your life or work (comma-separated)", modulos: "Optional modules (lists, finance; empty = none)",
     ias: "AIs you use", aprobadores: "People who approve skills (comma-separated)", defaults: ["Owner", "English", "informal", "direct and brief, no fluff or emojis", "Work,Personal"],
-    no_tty: "There is no interactive terminal: I will not use defaults unless you ask.\nTo accept them, run again with --si (Owner; English; informal; direct and brief, no fluff or emojis; Work,Personal).\nOr pass --nombre --idioma --trato --estilo --areas --modulos --ias --aprobadores.\nNothing was changed.",
+    no_tty: "There is no interactive terminal: I will not use defaults unless you ask.\nTo accept them, run again with --si (Owner; English; informal; direct and brief, no fluff or emojis; Work,Personal).\nOr pass all eight values: --nombre --idioma --trato --estilo --areas --modulos --ias --aprobadores (modules and AIs may be empty: \"\").\nNothing was changed.",
     done: "Done.", errors: "There are errors: see above.",
     next: "Next steps:\n1. Save this state:  git add -A && git commit -m \"KOS installed\"\n2. Connect your first AI: docs/manual/03-connect-your-ais.md\n3. Ask it: \"Read AGENTS.md and summarize KOS in five lines.\""
   }
@@ -316,6 +316,10 @@ if lang != "es" && !ROOT.join("i18n", lang).directory?
 end
 t = TEXTS[lang]
 d = t[:defaults]
+
+# Con los ocho datos dados no queda nada por preguntar (una IA suele correr sin terminal interactiva).
+DATOS = %i[nombre idioma trato estilo areas modulos ias aprobadores].freeze
+opts[:si] = true if !$stdin.tty? && DATOS.all? { |k| opts.key?(k) }
 
 unless opts[:si] || $stdin.tty?
   abort t[:no_tty]

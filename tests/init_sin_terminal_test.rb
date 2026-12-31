@@ -62,6 +62,15 @@ Dir.mktmpdir("kos-init-notty-") do |t|
   fallas << "--si con datos falló: #{out}" unless st.success?
   fallas << "--si con datos avisó un defecto: #{out}" if out.include?("Aviso:")
   fallas << "--si con datos no usó Ana" unless File.read(File.join(kos_full, "kos.yaml")).include?("Ana")
+
+  # Los ocho datos sin --si y sin terminal: no hay nada que preguntar, instala.
+  datos = ["--nombre", "Ana", "--idioma", "español", "--trato", "tú", "--estilo", "breve", "--areas", "Trabajo",
+           "--modulos", "", "--ias", "", "--aprobadores", "Ana"]
+  kos_datos = File.join(t, "datos-sin-si")
+  copiar(kos_datos)
+  out, st = sh(kos_datos, "ruby", "tools/kos_init.rb", *datos)
+  fallas << "con los ocho datos y sin --si no instaló: #{out}" unless st.success?
+  fallas << "con los ocho datos y sin --si no marcó instalado" unless File.read(File.join(kos_datos, "kos.yaml")).include?("instalado: true")
 end
 
 if fallas.empty?

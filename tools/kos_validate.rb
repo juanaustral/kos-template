@@ -115,6 +115,9 @@ closed_pattern = /\A\s*(archiv|finaliz|finish|cerrad|closed|termin)/i
 state_head = ->(text) { text.to_s.sub(/\A\s*(Estado|Status):\s*/, "").split(/[(;.,]/).first.to_s }
 index_file = ROOT.join("projects/index.md")
 index_lines = index_file.file? ? index_file.read.lines : []
+# Si existe el índice de archivados, sus filas también cuentan.
+archived_index = ROOT.join("projects/archivados.md")
+index_lines += archived_index.read.lines if archived_index.file?
 registry["projects"].each do |p|
   id = p["id"].to_s
   closed = %w[archived finished].include?(p["lifecycle"])

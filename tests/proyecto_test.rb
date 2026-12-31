@@ -120,6 +120,35 @@ def caso(lang)
     vout, vst = validar(kos)
     check(vst.success? && vout.include?("Errores: 0"), "validador tras archivar #{lang}: #{vout.lines.grep(/ERROR|Errores/).join}")
 
+    # Mismo estado con una nota: no falla.
+    cmd = lang == "en" ? ["project", "status", "--id", id, "--status", estado_archivo, "--note", "see the box"] : ["proyecto", "estado", "--id", id, "--estado", estado_archivo, "--nota", "ver la caja"]
+    out, st = escribir(kos, *cmd)
+    check(st.success?, "mismo estado con nota #{lang} falló: #{out}")
+
+    # Mover la fila a otro índice no pisa lo que hay sin guardar.
+    archivados = File.join(kos, "projects/archivados.md")
+    cabecera = File.read(File.join(kos, "projects/index.md")).lines.grep(/\A\|/).first(2).join
+    File.write(archivados, "# Archivados\n\n#{cabecera}")
+    File.open(File.join(kos, "projects/index.md"), "a") { |f| f.write("\nLINEA SIN GUARDAR\n") }
+    sh(kos, "git", "add", "projects/archivados.md")
+    sh(kos, "git", "commit", "-q", "-m", "archivados", "--", "projects/archivados.md")
+    cmd = lang == "en" ? ["project", "status", "--id", id, "--status", estado_pausa] : ["proyecto", "estado", "--id", id, "--estado", estado_pausa]
+    escribir(kos, *cmd)
+    cmd = lang == "en" ? ["project", "status", "--id", id, "--status", estado_archivo] : ["proyecto", "estado", "--id", id, "--estado", estado_archivo]
+    out, st = escribir(kos, *cmd)
+    check(st.success?, "archivar con archivados.md #{lang} falló: #{out}")
+    check(File.read(File.join(kos, "projects/index.md")).include?("LINEA SIN GUARDAR"), "mover la fila #{lang} pisó lo que había sin guardar en el índice")
+    check(File.read(archivados).include?("`projects/#{id}`"), "la fila #{lang} no llegó a archivados.md")
+
+    # Un pendientes.md escrito a mano no se pisa.
+    vista = File.join(kos, "projects/pendientes.md")
+    mio = "# Mis cosas\n\nEscrito a mano.\n"
+    File.write(vista, mio)
+    out, st = lang == "en" ? escribir(kos, "task", "add", "--project", id, "--text", "Ana: check the roof") : escribir(kos, "tarea", "agregar", "--proyecto", id, "--texto", "Ana: revisar el techo")
+    check(st.success?, "tarea con pendientes a mano #{lang} falló: #{out}")
+    check(File.read(vista) == mio, "se pisó un pendientes.md escrito a mano (#{lang})")
+    sh(kos, "git", "checkout", "-q", "--", "projects/pendientes.md")
+
     cfg = File.read(File.join(kos, "kos.yaml"))
     cfg2 = cfg.sub(/nombre:\s*"?Ana"?/, 'nombre: ""').sub(/name:\s*"?Ana"?/, 'name: ""')
     File.write(File.join(kos, "kos.yaml"), cfg2)

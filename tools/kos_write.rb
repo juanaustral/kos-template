@@ -191,6 +191,16 @@ def transact(changes, agente, message)
   changes.each_key do |rel|
     raise KosError.new(t("#{rel} es zona crítica: no se escribe con kos_write. Requiere la aprobación del titular: tools/kos_aprobar.rb solicitar.", "#{rel} is in the critical zone: it is not written with kos_write. It needs the owner's approval: tools/kos_aprobar.rb request."), 4) if zona_critica?(rel)
   end
+  if changes.key?(KosPendientes::RUTA)
+    ruta = ROOT.join(KosPendientes::RUTA)
+    actuales = [head_text(KosPendientes::RUTA), (ruta.read(encoding: "utf-8") if ruta.file?)]
+    unless actuales.all? { |x| KosPendientes.generada?(x) }
+      aviso = t("#{KosPendientes::RUTA} está escrito a mano: no lo toco.", "#{KosPendientes::RUTA} was written by hand: left as it is.")
+      changes = changes.reject { |rel, _| rel == KosPendientes::RUTA }
+      raise KosError, aviso if changes.empty?
+      warn aviso
+    end
+  end
   3.times do
     head, = git("rev-parse", "HEAD")
     head.strip!
@@ -352,9 +362,8 @@ end
 
 def update_project_status(text, id, lifecycle)
   raise KosError, "No existe el archivo del proyecto en HEAD" if text.nil?
-  text.sub(/^lifecycle:\s*\S+\s*$/, "lifecycle: #{lifecycle}").tap do |out|
-    raise KosError, "No se encontró lifecycle en projects/#{id}/manifest.yaml" if out == text
-  end
+  raise KosError, "No se encontró lifecycle en projects/#{id}/manifest.yaml" unless text.match?(/^lifecycle:\s*\S+/)
+  text.sub(/^lifecycle:[ \t]*\S+/, "lifecycle: #{lifecycle}")
 end
 
 def update_registry_status(text, id, lifecycle)
@@ -402,9 +411,9 @@ def index_changes_for_status(id, estado, visible, detail, label)
   dest = indice_para(estado)
   updated = update_index_status(head_text(src), id, "#{visible} (#{detail})", label)
   return { src => ->(tx) { update_index_status(tx, id, "#{visible} (#{detail})", label) } } if src == dest
-  lines = updated.lines
-  row = lines.delete_at(project_row_index(lines, id))
-  { src => ->(_) { lines.join }, dest => ->(tx) { append_table_row(tx, row) } }
+  row = updated.lines[project_row_index(updated.lines, id)]
+  quitar = ->(tx) { tx.lines.reject { |l| l.start_with?("|") && l.include?("`projects/#{id}`") }.join }
+  { src => quitar, dest => ->(tx) { append_table_row(tx, row) } }
 end
 
 def update_project_status_line(text, id, visible, note)
@@ -532,7 +541,7 @@ begin
       disk = ROOT.join(rel).file? ? File.read(ROOT.join(rel), encoding: "utf-8") : nil
       raise KosError, t("#{rel} tiene cambios sin commitear de otro agente; no lo piso", "#{rel} has uncommitted changes from another agent; not overwriting it") if disk && disk != head_text(rel)
       changes = { rel => ->(_) { body } }
-      changes[KosPendientes::RUTA] = ->(_) { KosPendientes.generar(ROOT) } if rel.match?(%r{\Aprojects/[^/]+/(?:project|tareas)\.md\z})
+      changes[KosPendientes::RUTA] = ->(_) { KosPendientes.generar(ROOT) } if rel.match?(%r{\Aprojects/[^/]+/(?:project|tareas|tasks)\.md\z})
       puts transact(changes, agente, opts[:mensaje] || t("#{rel.split("/")[0, 2].join("/")}: actualizado", "#{rel.split("/")[0, 2].join("/")}: updated"))
     end
   in ["proyecto", "nuevo"]

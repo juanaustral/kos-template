@@ -8,9 +8,18 @@ module KosPendientes
   RUTA = "projects/pendientes.md"
   module_function
 
+  # Un KOS sin kos.yaml (anterior a la plantilla) sigue usando su nombre de siempre.
+  SIN_CONFIGURACION = "titular"
+
+  # ¿El texto es una vista que generó esta herramienta? Un archivo escrito a mano no se pisa.
+  def generada?(texto)
+    return true if texto.to_s.strip.empty?
+    texto.match?(/\A# (Pendientes|Pending items)\b[^\n]*\n\n(Vista generada|Generated from|Falta el nombre|The owner name)/)
+  end
+
   def dueno(root)
     path = Pathname.new(root).join("kos.yaml")
-    return nil unless path.file?
+    return SIN_CONFIGURACION unless path.file?
     cfg = YAML.safe_load(path.read, permitted_classes: [Date, Time], aliases: true)
     return nil unless cfg.is_a?(Hash)
     box = cfg["dueno"] || cfg["owner"]

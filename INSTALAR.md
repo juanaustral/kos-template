@@ -51,7 +51,7 @@ Hace falta Git 2.28 o superior y Ruby 3.0 o superior. Git guarda el historial y 
 
 Si falta alguno, o es viejo, explica para qué sirve y pide OK para instalarlo:
 
-- macOS: `xcode-select --install` trae Git; `brew install ruby` instala Ruby si ya está [Homebrew](https://brew.sh). El Ruby que viene con macOS es anterior a 3.0.
+- macOS: `xcode-select --install` trae Git; `brew install ruby` instala Ruby si ya está [Homebrew](https://brew.sh). El Ruby que trae macOS suele ser viejo: si `ruby -v` sigue mostrando ese, Homebrew indica al instalar cómo usar el nuevo.
 - Windows: [Git for Windows](https://git-scm.com/download/win) y [RubyInstaller](https://rubyinstaller.org) 3.x con Devkit.
 - Debian o Ubuntu: `sudo apt install git ruby`.
 

@@ -239,14 +239,25 @@ def set_approvers(names)
   File.write(path, text.sub(/^(aprobadores|approvers):\n(?:  - .*\n)*/) { "#{$1}:\n" + ids.map { |id| "  - #{id}\n" }.join })
 end
 
-# El validador corre antes de cada commit (se saltea con git commit --no-verify).
+# Activa los hooks de Git de KOS: pre-commit (validador) y pre-push (frena force y borrado de ramas).
 def install_hook
-  hook = ROOT.join(".git/hooks/pre-commit")
-  return if !ROOT.join(".git").directory? || hook.exist?
-  FileUtils.mkdir_p(hook.dirname)
-  File.write(hook, "#!/bin/sh\n# KOS: valida antes de cada commit.\nexec ruby tools/kos_validate.rb\n")
-  File.chmod(0o755, hook)
-  say "  validador antes de cada commit (.git/hooks/pre-commit) ✓"
+  return unless ROOT.join(".git").directory?
+  hooks_dir = ROOT.join("tools/hooks")
+  pre_commit = hooks_dir.join("pre-commit")
+  pre_push = hooks_dir.join("pre-push")
+  if hooks_dir.directory? && pre_commit.file?
+    File.chmod(0o755, pre_commit.to_s)
+    File.chmod(0o755, pre_push.to_s) if pre_push.file?
+    system("git", "-C", ROOT.to_s, "config", "core.hooksPath", "tools/hooks")
+    say "  hooks de Git activos: pre-commit y pre-push (core.hooksPath = tools/hooks) ✓"
+  else
+    hook = ROOT.join(".git/hooks/pre-commit")
+    return if hook.exist?
+    FileUtils.mkdir_p(hook.dirname)
+    File.write(hook, "#!/bin/sh\n# KOS: valida antes de cada commit.\nexec ruby tools/kos_validate.rb\n")
+    File.chmod(0o755, hook)
+    say "  validador antes de cada commit (.git/hooks/pre-commit) ✓"
+  end
 end
 
 config_path = ROOT.join("kos.yaml")

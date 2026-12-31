@@ -1,0 +1,7 @@
+#!/usr/bin/env ruby
+# encoding: utf-8
+# pre-commit de KOS: valida antes de cada commit (se saltea con git commit --no-verify).
+root = File.expand_path("../..", __dir__)
+validator = File.join(root, "tools", "kos_validate.rb")
+exit 0 unless File.file?(validator)
+exec "ruby", validator, root

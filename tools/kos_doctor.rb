@@ -202,15 +202,22 @@ if CERRADO && !git("config", "core.sharedRepository").strip.empty?
   end
 end
 
-# 8c. Hooks de Git activos (pre-push frena force y borrado de ramas).
+# 8c. Hooks de Git activos (pre-commit corre el validador; pre-push frena force y borrado de ramas).
 hp = git("config", "core.hooksPath").strip
-if hp != "tools/hooks" || !ROOT.join("tools/hooks/pre-push").executable?
-  if arreglar && ROOT.join("tools/hooks/pre-push").file?
-    File.chmod(0o755, ROOT.join("tools/hooks/pre-push").to_s)
+hook_pre_push = ROOT.join("tools/hooks/pre-push")
+hook_pre_commit = ROOT.join("tools/hooks/pre-commit")
+unless hp == "tools/hooks" && hook_pre_push.executable? && hook_pre_commit.executable?
+  if arreglar && hook_pre_push.file? && hook_pre_commit.file?
+    File.chmod(0o755, hook_pre_push.to_s)
+    File.chmod(0o755, hook_pre_commit.to_s)
     git("config", "core.hooksPath", "tools/hooks")
-    fixed << t("hooks de Git activados (core.hooksPath = tools/hooks)", "Git hooks enabled (core.hooksPath = tools/hooks)")
+    fixed << t("hooks de Git activados: pre-commit y pre-push (core.hooksPath = tools/hooks)", "Git hooks enabled: pre-commit and pre-push (core.hooksPath = tools/hooks)")
   else
-    problems << t("hooks de Git sin activar (core.hooksPath != tools/hooks)", "Git hooks not enabled (core.hooksPath != tools/hooks)")
+    faltan = []
+    faltan << "core.hooksPath != tools/hooks" if hp != "tools/hooks"
+    faltan << "pre-commit" unless hook_pre_commit.executable?
+    faltan << "pre-push" unless hook_pre_push.executable?
+    problems << t("hooks de Git sin activar (#{faltan.join(", ")})", "Git hooks not enabled (#{faltan.join(", ")})")
   end
 end
 

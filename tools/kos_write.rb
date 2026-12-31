@@ -232,8 +232,12 @@ def transact(changes, agente, message)
       fresh = validation_errors(tree) - validation_errors(head_tree.strip)
       raise KosError, t("La validación falló; no se escribió nada:\n#{fresh.join("\n")}", "Validation failed; nothing was written:\n#{fresh.join("\n")}") unless fresh.empty?
 
-      author = { "GIT_AUTHOR_NAME" => agente.split(/[\/_-]/).map(&:capitalize).join("/"),
-                 "GIT_AUTHOR_EMAIL" => "#{agente.tr("/", "-")}@kos.local" }
+      # Autor y committer: si no se fija el committer, Git usa la cuenta de la máquina
+      # (y, sin un nombre de equipo con punto, se niega a guardar).
+      nombre = agente.split(/[\/_-]/).map(&:capitalize).join("/")
+      email = "#{agente.tr("/", "-")}@kos.local"
+      author = { "GIT_AUTHOR_NAME" => nombre, "GIT_AUTHOR_EMAIL" => email,
+                 "GIT_COMMITTER_NAME" => nombre, "GIT_COMMITTER_EMAIL" => email }
       commit, = git("commit-tree", tree, "-p", head, "-m", message, env: author)
       commit.strip!
       _, moved = git("update-ref", "-m", "kos_write: #{message[0, 60]}", "HEAD", commit, head, ok: false)

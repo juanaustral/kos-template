@@ -9,6 +9,7 @@ Preview release. 1.7.1 is still the stable one.
 - `list --section` adds the row to the table you choose.
 - Daily-use recipes rewritten around the `kos_write.rb` commands: write down, find, tasks, decisions, projects, "what is waiting on me", preferences and closing.
 - The owner name comes from `kos.yaml`; the pending view is `projects/pendientes.md` and never overwrites a file written by hand.
+- Writing works even when the machine has no Git name or email, and the history does not store the machine name.
 
 ## 1.7.1 — 2026-10-29
 - Documentation up to date with 1.7 protection: README (benefits), `tools/README.md` (new tools), `registry/README.md` (zones), rule 8 of `ONBOARDING/README.md`, and links to the protection guide from the zones, security and several-AIs chapters, in Spanish and English.

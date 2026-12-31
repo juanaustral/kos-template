@@ -89,6 +89,21 @@ Dir.mktmpdir("kos-write-test-") do |tmp|
   # 7. Sin agente no escribe.
   _, st = Open3.capture2e(env, "ruby", File.join(kos, "tools/kos_write.rb"), "inbox", "--titulo", "x", "--texto", "y")
   check(st.exitstatus == 2, "escribió sin --agente")
+
+  # 8. Sin identidad de Git en la máquina, igual se puede anotar: el agente es autor y committer.
+  home = File.join(tmp, "sin-git")
+  FileUtils.mkdir_p(home)
+  limpio = {
+    "KOS_ROOT" => kos, "KOS_AGENTE" => "ana",
+    "GIT_CONFIG_GLOBAL" => gitconfig, "GIT_CONFIG_NOSYSTEM" => "1",
+    "HOME" => home, "XDG_CONFIG_HOME" => File.join(home, "xdg"),
+    "GIT_AUTHOR_NAME" => nil, "GIT_AUTHOR_EMAIL" => nil,
+    "GIT_COMMITTER_NAME" => nil, "GIT_COMMITTER_EMAIL" => nil
+  }
+  out, st = Open3.capture2e(limpio, "ruby", File.join(kos, "tools/kos_write.rb"), "inbox", "--titulo", "Sin identidad", "--texto", "ok")
+  check(st.success?, "sin identidad de Git no escribió: #{out.lines.last}")
+  who, = Open3.capture2e({ "GIT_CONFIG_GLOBAL" => gitconfig, "GIT_CONFIG_NOSYSTEM" => "1", "HOME" => home }, "git", "-C", kos, "log", "-1", "--format=%an <%ae> / %cn <%ce>")
+  check(who.strip == "Ana <ana@kos.local> / Ana <ana@kos.local>", "committer: #{who.strip}")
 end
 
 if $failures.empty?

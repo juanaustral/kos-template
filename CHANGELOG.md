@@ -9,6 +9,7 @@ Versión previa. La estable sigue siendo la 1.7.1.
 - `lista --seccion` agrega la fila en la tabla elegida.
 - Recetas de uso diario reescritas con las órdenes de `kos_write.rb`: anotar, buscar, tareas, decisiones, proyectos, «qué espera de mí», preferencias y cierre.
 - El nombre del dueño sale de `kos.yaml`; la vista de pendientes es `projects/pendientes.md` y no pisa un archivo escrito a mano.
+- Anotar funciona aunque la máquina no tenga nombre ni correo de Git, y el historial no guarda el nombre del equipo.
 
 ## 1.7.1 — 2026-10-29
 - Documentación al día con la protección de 1.7: README (beneficios), `tools/README.md` (herramientas nuevas), `registry/README.md` (zonas), regla 8 de `ONBOARDING/README.md` y enlaces a la guía de protección desde los capítulos de zonas, seguridad y varias IAs, en español e inglés.

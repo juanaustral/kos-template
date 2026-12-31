@@ -10,7 +10,8 @@ ARGV.map! { |a| a.dup.force_encoding(Encoding::UTF_8) }
 #   tarea cerrar  --proyecto ID --buscar "parte del título"
 #   inbox         --titulo "Tema" (--texto "..." | --archivo F | --archivo -)
 #   decision      --titulo "..." --proyecto ID (--texto | --archivo)     # número asignado sin choques, estado: propuesta
-#   lista         --lista movies.md --fila "| a | b |"
+#   lista         --lista movies.md --fila "| a | b |" [--seccion "Pendientes"]
+#                                              # sin --seccion, la fila va a la última tabla; con --seccion, a la tabla de esa sección
 #   archivo       --ruta R --archivo F        # crea o reemplaza un archivo entero (para lo que no tiene operación)
 #   proyecto nuevo --id ID --nombre "Nombre" --objetivo "..." [--prioridad N] [--estado activo] [--nota "..."] [--codigo "dónde vive"]
 #                                              # alta completa en un solo commit: manifest, project.md, tareas.md, links.md, registro e índice
@@ -93,7 +94,7 @@ parser = OptionParser.new do |o|
   o.banner = t("Uso: ruby tools/kos_write.rb --agente NOMBRE <operación> [opciones]", "Usage: ruby tools/kos_write.rb --agent NAME <operation> [options]")
   o.on("--agente NOMBRE") { |v| opts[:agente] = v }
   %i[proyecto texto seccion buscar titulo archivo lista fila ruta nota desde mensaje id nombre objetivo prioridad estado codigo].each do |k|
-    o.on("--#{k} VALOR") { |v| opts[k] = v }
+    o.on("--#{k} VALOR") { |v| opts[k] = v; opts[:seccion_explicita] = true if k == :seccion }
   end
   o.on("--minutos N", Integer) { |v| opts[:minutos] = v }
   o.on("--hecha", t("La tarea se registra ya hecha", "The task is recorded as already done")) { opts[:hecha] = true }
@@ -311,6 +312,20 @@ def append_table_row(text, row)
   lines.join
 end
 
+# La fila entra en la tabla de esa sección, no en la última del archivo.
+def append_row_in_section(text, section, row)
+  raise KosError, t("La lista no existe en HEAD", "The list does not exist in HEAD") if text.nil?
+  lines = text.lines
+  i = lines.index { |l| l.strip == "## #{section}" }
+  raise KosError, t("No hay sección '## #{section}'", "There is no section '## #{section}'") unless i
+  fin = (i + 1...lines.size).find { |k| lines[k].start_with?("#") } || lines.size
+  last = nil
+  (i + 1...fin).each { |k| last = k if lines[k].start_with?("|") }
+  raise KosError, t("La sección '## #{section}' no tiene tabla", "Section '## #{section}' has no table") unless last
+  lines.insert(last + 1, "#{row.strip}\n")
+  lines.join
+end
+
 # --- Proyecto nuevo: archivos que el validador exige juntos (manifest, project.md, registro) ---
 ESTADOS_PROYECTO = { "activo" => "active", "pausado" => "paused", "archivado" => "archived", "finalizado" => "finished" }.freeze
 ESTADOS_CAMBIO = { "activo" => "active", "activo-operativo" => "active-operational", "pausado" => "paused", "postergado" => "deferred", "en-planificacion" => "planning", "archivado" => "archived", "finalizado" => "finished", "cerrado" => "finished" }.freeze
@@ -489,8 +504,14 @@ begin
     end
   in ["lista", nil]
     need(opts, :lista, :fila)
+    raise KosError.new(t("Falta el nombre de --seccion", "Missing the --section name"), 2) if opts[:seccion_explicita] && opts[:seccion].to_s.strip.empty?
     rel = "knowledge/lists/#{File.basename(opts[:lista])}"
-    with_lock { puts transact({ rel => ->(t) { append_table_row(t, opts[:fila]) } }, agente, opts[:mensaje] || "lists: #{L[:msg_row]} #{File.basename(rel)}") }
+    poner = if opts[:seccion_explicita]
+              ->(t) { append_row_in_section(t, opts[:seccion].strip, opts[:fila]) }
+            else
+              ->(t) { append_table_row(t, opts[:fila]) }
+            end
+    with_lock { puts transact({ rel => poner }, agente, opts[:mensaje] || "lists: #{L[:msg_row]} #{File.basename(rel)}") }
   in ["archivo", nil]
     need(opts, :ruta)
     rel = Pathname.new(opts[:ruta]).cleanpath.to_s

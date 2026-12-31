@@ -1,6 +1,6 @@
 # KOS — English
 
-This template ships in Spanish and English. To install it in English run:
+This template ships in Spanish and English. To have your AI install it in English, copy the message in [`INSTALL.md`](INSTALL.md). To do it yourself, run:
 
 ```
 ruby tools/kos_init.rb --lang en

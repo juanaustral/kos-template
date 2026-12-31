@@ -23,7 +23,7 @@ Con `cursor` en el asistente queda `.cursor/rules/kos.mdc`. Abre la carpeta de K
 Con `gemini` en el asistente queda `GEMINI.md`. Corre `gemini` en la carpeta.
 
 ## Claude.ai y ChatGPT
-Sigue `adapters/claude-ai.md` o `adapters/chatgpt.md`. En resumen: crea un Proyecto, pega `adapters/pegar-en-una-ia.md` en las instrucciones y sube los archivos clave. Si tu KOS está en GitHub, conecta GitHub para que lea siempre la versión al día.
+Las aplicaciones de escritorio tienen modos que sí trabajan con carpetas de tu computadora: ver [Claude de escritorio](14-claude-escritorio.md) y [ChatGPT de escritorio](15-chatgpt-escritorio.md). Para el chat en la web o en el teléfono, sigue `adapters/claude-ai.md` o `adapters/chatgpt.md`. En resumen: crea un Proyecto, pega `adapters/pegar-en-una-ia.md` en las instrucciones y sube los archivos clave. Si tu KOS está en GitHub, conecta GitHub para que lea siempre la versión al día.
 
 ## Cualquier otra IA
 Pega el texto de `adapters/pegar-en-una-ia.md` como primer mensaje.

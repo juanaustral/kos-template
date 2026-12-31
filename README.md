@@ -55,6 +55,20 @@ KOS es **gratis**. Descarga la última versión (un ZIP) desde [Releases](https:
 
 **¿Dudas o errores?** Abre un [Issue](https://github.com/juanaustral/kos-template/issues). No pegues datos personales, contraseñas ni tokens: es público.
 
+### Instalar pidiéndoselo a tu IA
+
+Copia este mensaje y pégalo en la IA que ya usas. La guía que va a seguir es [`INSTALAR.md`](INSTALAR.md).
+
+```text
+Quiero que instales KOS, un sistema para guardar mis proyectos, tareas, decisiones e ideas en archivos míos.
+La guía es el archivo INSTALAR.md de https://github.com/juanaustral/kos-template (usa la última versión publicada en Releases). Si no puedes abrir el enlace, pídeme que te adjunte el ZIP.
+Léela entera y síguela. Primero dime qué puedes hacer aquí (usar una terminal, crear y editar archivos, o solo leer y responder) y qué camino vas a usar.
+Hazme las preguntas de una sola vez. Pide mi OK antes de instalar programas, tocar una carpeta que ya tenga cosas, cambiar la configuración de esta app o publicar algo.
+No inventes datos sobre mí. Si algo falla, dímelo; no digas que quedó instalado sin haberlo comprobado.
+```
+
+Si prefieres hacerlo tú, sigue los pasos de abajo.
+
 ### Requisitos previos
 
 Antes de instalar, ten a mano:
@@ -147,14 +161,7 @@ Las IA son clientes intercambiables: no guardes memoria propia sobre ella; prop�
 9. Antes de una tarea, mira si hay una skill que aplica en skills/ y síguela. Nunca edites una skill aprobada:
    propón cambios con ruby tools/kos_skills.rb (guía: la skill skills-kos). Aprobar es de una persona.
 
-INSTALAR KOS (si el repositorio aún no tiene datos de la persona):
-a. Verifica git --version y ruby -v (Ruby 3.0 o superior).
-b. Pregunta antes de instalar: nombre, idioma, trato (tú, vos o usted), estilo, áreas, módulos (listas, finanzas), IAs que usará
-   y quién aprueba skills (una o varias personas).
-c. Corre: ruby tools/kos_init.rb (o con --nombre, --idioma, --trato, --estilo, --areas, --modulos, --ias, --aprobadores).
-d. Verifica que termine con "Errores: 0" y corre ruby tools/kos_validate.rb.
-e. Haz el commit inicial: git add -A && git commit -m "KOS instalado".
-f. Haz la prueba de arranque en frío del README y reporta el resultado.
+INSTALAR KOS (si el repositorio aún no tiene datos de la persona): sigue INSTALAR.md.
 ```
 
 ### Actualizar y mantener
@@ -224,6 +231,20 @@ Only **Base** is the current source of truth. Inbox never overrides.
 KOS is **free**. Download the latest version (a ZIP) from [Releases](https://github.com/juanaustral/kos-template/releases/latest), or use **Use this template** on GitHub. No account, no subscription, no service. PolyForm Shield 1.0.0 license: use and change it for anything; you may not sell it or offer it as your own product.
 
 **Questions or bugs?** Open an [Issue](https://github.com/juanaustral/kos-template/issues). Don't paste personal data, passwords or tokens: it is public.
+
+### Install by asking your AI
+
+Copy this message and paste it into the AI you already use. The guide it will follow is [`INSTALL.md`](INSTALL.md).
+
+```text
+I want you to install KOS, a system for keeping my projects, tasks, decisions and ideas in my own files.
+The guide is the INSTALL.md file at https://github.com/juanaustral/kos-template (use the latest version published in Releases). If you can't open the link, ask me to attach the ZIP.
+Read all of it and follow it. First tell me what you can do here (use a terminal, create and edit files, or only read and answer) and which path you will take.
+Ask me all the questions at once. Get my OK before you install programs, touch a folder that already has things in it, change this app's settings or publish anything.
+Don't make up information about me. If something fails, tell me; don't say it is installed unless you have checked.
+```
+
+If you would rather do it yourself, follow the steps below.
 
 ### Prerequisites
 
@@ -319,14 +340,7 @@ AIs are interchangeable clients: do not keep your own memory about them; propose
 9. Before a task, check whether a skill in skills/ applies and follow it. Never edit an approved skill:
    propose changes with ruby tools/kos_skills.rb (guide: the skills-kos skill). Approving belongs to a person.
 
-INSTALL KOS (if the repository has no data for this person yet):
-a. Check git --version and ruby -v (Ruby 3.0 or newer).
-b. Before installing, ask: name, language, form of address (tú, vos or usted), style, areas,
-   modules (lists, finance), the AIs they will use and who approves skills (one or more people).
-c. Run: ruby tools/kos_init.rb (or pass --nombre, --idioma, --trato, --estilo, --areas, --modulos, --ias, --approvers).
-d. Check that it ends with "Errores: 0" and run ruby tools/kos_validate.rb.
-e. Make the first commit: git add -A && git commit -m "KOS installed".
-f. Run the cold-start test from this README and report the result.
+INSTALL KOS (if the repository has no data for this person yet): follow INSTALL.md.
 ```
 
 ### Update and maintain

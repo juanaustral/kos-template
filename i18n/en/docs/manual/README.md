@@ -17,4 +17,6 @@
 | 11 | [Several AIs at once](11-several-ais.md) | No overwrites: writing, syncing and checking. |
 | 12 | [Shared skills](12-shared-skills.md) | The same skills for all your AIs, with your approval. |
 | 13 | [Protection](13-protection.md) | What is critical, how you approve changes by email, and which protection level you reach. |
+| 14 | [Claude desktop](14-claude-desktop.md) | Which mode to install with, and its limits. |
+| 15 | [ChatGPT desktop](15-chatgpt-desktop.md) | Which mode to install with, and its limits. |
 | — | [Glossary](glossary.md) | KOS vocabulary. |

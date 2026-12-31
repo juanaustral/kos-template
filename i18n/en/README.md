@@ -2,6 +2,17 @@
 
 KOS is a system that keeps **your knowledge in your own files instead of inside an AI's memory**. Projects, tasks, decisions, ideas and lists live in plain-text folders (Markdown) under Git. Any AI (Claude, ChatGPT, Codex, Cursor, Gemini) reads the same entry point, follows the same rules and logs what it does. Switch AIs whenever you want and lose nothing.
 
+## Install by asking your AI
+Copy this message and paste it into the AI you already use. The guide it will follow is [`INSTALL.md`](https://github.com/juanaustral/kos-template/blob/main/INSTALL.md).
+
+```text
+I want you to install KOS, a system for keeping my projects, tasks, decisions and ideas in my own files.
+The guide is the INSTALL.md file at https://github.com/juanaustral/kos-template (use the latest version published in Releases). If you can't open the link, ask me to attach the ZIP.
+Read all of it and follow it. First tell me what you can do here (use a terminal, create and edit files, or only read and answer) and which path you will take.
+Ask me all the questions at once. Get my OK before you install programs, touch a folder that already has things in it, change this app's settings or publish anything.
+Don't make up information about me. If something fails, tell me; don't say it is installed unless you have checked.
+```
+
 ## Five-step setup
 1. Install **Git** and **Ruby 3** (see `docs/manual/01-installation.md`).
 2. Copy this template into a folder of your own (or use "Use this template" on GitHub).

@@ -1,5 +1,6 @@
 # Spanish paths removed when installing in English (relative to the KOS root).
 README.en.md
+INSTALAR.md
 ONBOARDING/RECETAS.md
 ONBOARDING/REGLAS-ESCRITURA.md
 ONBOARDING/IA-WORKFLOW.md

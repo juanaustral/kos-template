@@ -23,7 +23,7 @@ With `cursor` in the wizard you get `.cursor/rules/kos.mdc`. Open the KOS folder
 With `gemini` in the wizard you get `GEMINI.md`. Run `gemini` in the folder.
 
 ## Claude.ai and ChatGPT
-Follow `adapters/claude-ai.md` or `adapters/chatgpt.md`. In short: create a Project, paste `adapters/paste-into-any-ai.md` into its instructions and upload the key files. If your KOS is on GitHub, connect GitHub so it always reads the current version.
+The desktop apps have modes that do work with folders on your computer: see [Claude desktop](14-claude-desktop.md) and [ChatGPT desktop](15-chatgpt-desktop.md). For chat on the web or phone, follow `adapters/claude-ai.md` or `adapters/chatgpt.md`. In short: create a Project, paste `adapters/paste-into-any-ai.md` into its instructions and upload the key files. If your KOS is on GitHub, connect GitHub so it always reads the current version.
 
 ## Any other AI
 Paste the text from `adapters/paste-into-any-ai.md` as the first message.

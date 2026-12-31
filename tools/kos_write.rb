@@ -430,25 +430,36 @@ def append_project_registry(text, id, nombre, lifecycle, prioridad, nota)
   text.end_with?("\n") ? text + entry : text + "\n" + entry
 end
 
+def dueno_exigido
+  nombre = KosPendientes.dueno(ROOT)
+  return nombre if nombre
+  raise KosError.new(t(
+    "Falta el nombre del dueño. Hay que completarlo en kos.yaml (dueno.nombre o owner.name), o instalar con ruby tools/kos_init.rb --nombre \"Tu nombre\".",
+    "The owner name is missing. Set it in kos.yaml (dueno.nombre or owner.name), or install with ruby tools/kos_init.rb --name \"Your name\"."
+  ), 2)
+end
+
 def new_project_files(o)
   id = o[:id]
   lifecycle = ESTADOS_PROYECTO.fetch(o[:estado])
   visible = visible_estado(o[:estado])
   nombre = o[:nombre].strip
+  dueno = dueno_exigido
   codigo = o[:codigo].to_s.strip
   codigo = codigo.empty? ? t("todavía no hay (a definir)", "not set yet") : codigo
-  manifest = "schema_version: 1\nproject_id: #{id}\nname: #{nombre.to_json}\nlifecycle: #{lifecycle}\npriority: #{o[:prioridad]}\nowner: titular\n" \
+  hecho = EN ? "no-deploy-without-owner-approval" : "sin-despliegue-sin-aprobacion-del-dueno"
+  manifest = "schema_version: 1\nproject_id: #{id}\nname: #{nombre.to_json}\nlifecycle: #{lifecycle}\npriority: #{o[:prioridad]}\nowner: #{dueno.to_json}\n" \
              "context:\n  areas: []\nskills: {enabled: [], planned: []}\n" \
              "tools:\n  read: [projects/#{id}]\n  write: [projects/#{id}]\nmemory: {scope: \"project:#{id}\", cross_project: deny}\n" \
-             "security: {max_autonomy: A2, sensitivity: internal}\ndefinition_of_done:\n  - codigo-en-repositorio\n  - ningun-despliegue-sin-aprobacion-de-titular\n"
+             "security: {max_autonomy: A2, sensitivity: internal}\ndefinition_of_done:\n  - codigo-en-repositorio\n  - #{hecho}\n"
   if EN
-    project = "# #{nombre}\n\nID: `#{id}`\nScope: `project:#{id}`\nStatus: #{visible.capitalize}\nOwner: titular\nRegistered: #{TODAY}\n\n" \
+    project = "# #{nombre}\n\nID: `#{id}`\nScope: `project:#{id}`\nStatus: #{visible.capitalize}\nOwner: #{dueno}\nRegistered: #{TODAY}\n\n" \
               "## Goal\n\n#{o[:objetivo].strip}\n\n## Where things live\n\n- **Status and tasks:** this project and `#{L[:tasks]}`.\n- **Code:** #{codigo}.\n- **Links:** `links.md`.\n\n" \
               "## Next action\n\nAdd the first tasks in `#{L[:tasks]}`.\n"
     tareas = "# Tasks — #{id}\n\n## In progress\n\n## To do\n\n## Backlog\n\n## Blocked\n\n## Done\n"
     links = "# Links — #{id}\n\n- (no links yet)\n"
   else
-    project = "# #{nombre}\n\nID: `#{id}`\nAlcance: `project:#{id}`\nEstado: #{visible.capitalize}\nPropietario: titular\nRegistrado: #{TODAY}\n\n" \
+    project = "# #{nombre}\n\nID: `#{id}`\nAlcance: `project:#{id}`\nEstado: #{visible.capitalize}\nPropietario: #{dueno}\nRegistrado: #{TODAY}\n\n" \
               "## Objetivo\n\n#{o[:objetivo].strip}\n\n## Dónde vive cada cosa\n\n- **Estado y tareas:** este proyecto y `#{L[:tasks]}`.\n- **Código:** #{codigo}.\n- **Links:** `links.md`.\n\n" \
               "## Próxima acción\n\nDefinir las primeras tareas en `#{L[:tasks]}`.\n"
     tareas = "# Tareas — #{id}\n\nConvención en `ONBOARDING/RECETAS.md`.\n\n## En curso\n\n## Por hacer\n\n## Backlog\n\n## Bloqueadas\n\n## Hechas\n"
@@ -464,7 +475,7 @@ begin
 
   case [op, sub]
   in ["pendientes", "regenerar"]
-    with_lock { puts transact({ KosPendientes::RUTA => ->(_) { KosPendientes.generar(ROOT) } }, agente, "pendientes de titular: regenerar vista") }
+    with_lock { puts transact({ KosPendientes::RUTA => ->(_) { KosPendientes.generar(ROOT) } }, agente, "pendientes: regenerar vista") }
   in ["tarea", "agregar"]
     need(opts, :proyecto, :texto)
     rel = tasks_rel(opts[:proyecto])
@@ -596,7 +607,7 @@ begin
     vout, = Open3.capture2e("ruby", ROOT.join("tools/kos_validate.rb").to_s, ROOT.to_s)
     puts t("Registrado en KOS: #{files.empty? ? "nada para registrar" : files.join(", ")}", "Logged in KOS: #{files.empty? ? "nothing to log" : files.join(", ")}")
     puts t("Comprobado con: validador — #{vout[/Errores: \d+/] || "sin resultado"}", "Verified with: validator — #{vout[/Errores: \d+/] || "no result"}")
-    puts t("Falta: (completar)", "Missing: (fill in)")
+    puts t("Falta: (completar a mano esta línea: qué queda pendiente y la próxima acción; si no queda nada, escribir «nada»)", "Missing: (fill in this line by hand: what is still pending and the next action; if nothing is left, write \"nothing\")")
   else
     raise KosError.new(parser.banner + t("\nOperaciones: pendientes regenerar, tarea agregar|cerrar, proyecto nuevo, inbox, decision, lista, archivo, tomar, soltar, reclamos, cierre. Ayuda: --ayuda", "\nOperations: project new, task add|close, inbox, decision, list, file, take, release, claims, closing (the Spanish names also work). Help: --help"), 2)
   end

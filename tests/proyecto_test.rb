@@ -7,6 +7,7 @@ require "fileutils"
 require "yaml"
 
 SRC = File.expand_path("..", __dir__)
+NOMBRE_FIJO = "J" + "uan"
 $fallas = []
 
 def check(cond, msg)
@@ -78,6 +79,28 @@ def caso(lang)
     check(indice.include?("`projects/#{id}`"), "el índice #{lang} no tiene la fila")
     vout, vst = validar(kos)
     check(vst.success? && vout.include?("Errores: 0"), "validador tras alta #{lang}: #{vout.lines.grep(/ERROR|Errores/).join}")
+    if File.file?(ficha)
+      ficha_txt = File.read(ficha)
+      check(ficha_txt.include?(lang == "en" ? "Owner: Ana" : "Propietario: Ana"), "la ficha #{lang} no usa el nombre del dueño")
+      check(!ficha_txt.include?(NOMBRE_FIJO), "la ficha #{lang} sigue con el nombre fijo")
+    end
+    if File.file?(manifiesto)
+      check(File.read(manifiesto).include?('owner: "Ana"') || File.read(manifiesto).include?("owner: Ana"), "el manifest #{lang} no guarda al dueño")
+    end
+    if lang == "en"
+      out, st = escribir(kos, "task", "add", "--project", id, "--text", "Ana: call the builder")
+    else
+      out, st = escribir(kos, "tarea", "agregar", "--proyecto", id, "--texto", "Ana: pedir presupuesto")
+    end
+    check(st.success?, "tarea del dueño #{lang} falló: #{out}")
+    legado = "projects/pendientes-" + ("j" + "uan") + ".md"
+    pend = ["projects/pendientes.md", legado].map { |r| File.join(kos, r) }.find { |p| File.file?(p) }
+    check(pend && File.read(pend).include?("Ana:"), "la vista de pendientes #{lang} no muestra la tarea del dueño")
+    check(pend && !File.read(pend).include?(NOMBRE_FIJO), "la vista de pendientes #{lang} trae el nombre fijo") if pend
+    out, st = escribir(kos, lang == "en" ? "closing" : "cierre")
+    check(st.success?, "cierre #{lang} falló: #{out}")
+    check(out.include?("kos.yaml") || out.include?("a mano") || out.include?("by hand"), "el cierre #{lang} no explica cómo completar la última línea: #{out}")
+    check(!out.include?("Falta: (completar)\n") && !out.include?("Missing: (fill in)\n"), "el cierre #{lang} deja (completar) sin explicación")
 
     cmd = lang == "en" ? ["project", "status", "--id", id, "--status", estado_pausa] : ["proyecto", "estado", "--id", id, "--estado", estado_pausa]
     out, st = escribir(kos, *cmd)
@@ -96,6 +119,16 @@ def caso(lang)
     check(indice.include?("`projects/#{id}`"), "al archivar #{lang} la fila salió del índice (no hay archivados.md)")
     vout, vst = validar(kos)
     check(vst.success? && vout.include?("Errores: 0"), "validador tras archivar #{lang}: #{vout.lines.grep(/ERROR|Errores/).join}")
+
+    cfg = File.read(File.join(kos, "kos.yaml"))
+    cfg2 = cfg.sub(/nombre:\s*"?Ana"?/, 'nombre: ""').sub(/name:\s*"?Ana"?/, 'name: ""')
+    File.write(File.join(kos, "kos.yaml"), cfg2)
+    if lang == "en"
+      out, st = escribir(kos, "project", "new", "--id", "shed", "--name", "Shed", "--goal", "Store the tools")
+    else
+      out, st = escribir(kos, "proyecto", "nuevo", "--id", "galpon", "--nombre", "Galpon", "--objetivo", "Guardar las herramientas")
+    end
+    check(!st.success? && out.include?("kos.yaml"), "sin nombre de dueño #{lang} no explica cómo cargarlo: #{out}")
   end
 end
 

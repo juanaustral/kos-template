@@ -24,7 +24,8 @@ module KosComoServicio
 
   RUBY = File.executable?("/usr/bin/ruby") ? "/usr/bin/ruby" : RbConfig.ruby # la ruta exacta que autoriza sudoers
 
-  def self.relanzar(script, raiz, comando: [RUBY])
+  # despues: algo que hay que hacer con los permisos de quien llama cuando `kos` termina (por ejemplo, borrar una copia temporal).
+  def self.relanzar(script, raiz, comando: [RUBY], despues: nil)
     return unless cerrado?(raiz)
     File.umask(0o022) # lo que se cree nace sin escritura de grupo ni de otros, sea cual sea la umask de quien llama
     return if Process.uid == kos.uid
@@ -43,6 +44,11 @@ module KosComoServicio
     if entrada
       IO.popen(cmd, "w") { |io| io.write(entrada) }
       exit($?.exitstatus || 1)
+    elsif despues
+      system(*cmd)
+      codigo = $?.exitstatus || 1
+      despues.call
+      exit(codigo)
     else
       exec(*cmd)
     end

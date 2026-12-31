@@ -13,6 +13,7 @@ Dir.mktmpdir("kos-aprob-test") do |t|
   FileUtils.mkdir_p(kos)
   Dir.chdir(kos) do
     system("git", "init", "-q", "-b", "main", ".")
+    system("git", "config", "core.hooksPath", "/dev/null") # repo descartable: sin los hooks globales del usuario
     %w[user.name user.email].each { |k| system("git", "config", k, "t") }
     system("rsync", "-rl", "--exclude", ".git", "--exclude", "backups", "--exclude", "exports", "--exclude", "__pycache__", "--exclude", ".venv", "--exclude", "ms-playwright", "--exclude", "node_modules", "#{raiz}/", "#{kos}/")
     system("git", "add", "-A"); system("git", "commit", "-q", "-m", "base")

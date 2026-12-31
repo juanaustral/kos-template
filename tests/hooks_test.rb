@@ -33,6 +33,8 @@ Dir.mktmpdir do |t|
   fallas << "--no-verify del titular no funciona" unless st.success?
 
   # H4: kos_init y kos_doctor --arreglar activan pre-commit y pre-push a la vez.
+  # En un KOS que todavía no trae kos_init, esta parte no corre.
+  if File.file?(File.join(root, "tools/kos_init.rb"))
   kos = File.join(t, "kos")
   remoto2 = File.join(t, "remoto2.git")
   sh(t, "git", "init", "-q", "--bare", "-b", "main", remoto2)
@@ -88,6 +90,7 @@ Dir.mktmpdir do |t|
   out, st = sh(kos, "ruby", "tools/kos_update.rb", "--desde", root)
   hp, = sh(kos, "git", "config", "core.hooksPath")
   fallas << "kos_update no activó core.hooksPath (#{out})" unless st.success? && hp.strip == "tools/hooks"
+  end
 end
 if fallas.empty? then puts "hooks_test: OK (H4 + pre-push)"; exit 0
 else puts "hooks_test FALLÓ:\n- #{fallas.join("\n- ")}"; exit 1 end

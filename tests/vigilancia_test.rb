@@ -10,7 +10,7 @@ fallas = []
 Dir.mktmpdir("kos-vigilancia-test") do |t|
   kos = File.join(t, "kos"); FileUtils.mkdir_p(kos)
   system("rsync", "-rl", "--exclude", ".git", "--exclude", "backups", "--exclude", "exports", "--exclude", "__pycache__", "--exclude", ".venv", "--exclude", "ms-playwright", "--exclude", "node_modules", "#{raiz}/", "#{kos}/")
-  g = ->(*a) { Open3.capture2e("git", "-C", kos, "-c", "user.name=t", "-c", "user.email=t@t", *a) }
+  g = ->(*a) { Open3.capture2e("git", "-C", kos, "-c", "core.hooksPath=/dev/null", "-c", "user.name=t", "-c", "user.email=t@t", *a) }
   g.("init", "-q", "-b", "main")
   FileUtils.mkdir_p(File.join(kos, "skills/_propuestas/x")); FileUtils.mkdir_p(File.join(kos, "knowledge/notas"))
   12.times { |i| File.write(File.join(kos, "skills/_propuestas/x/f#{i}.md"), "contenido #{i}\n" * 6); File.write(File.join(kos, "knowledge/notas/n#{i}.md"), "nota #{i}\n" * 6) }

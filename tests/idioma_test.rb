@@ -13,7 +13,7 @@ Dir.mktmpdir("kos-idioma-test") do |t|
   kos = File.join(t, "kos"); estado = File.join(t, "estado"); correo = File.join(t, "mail.txt")
   FileUtils.mkdir_p(kos)
   system("rsync", "-rl", "--exclude", ".git", "--exclude", "backups", "--exclude", "exports", "--exclude", "__pycache__", "--exclude", ".venv", "--exclude", "ms-playwright", "--exclude", "node_modules", "#{raiz}/", "#{kos}/")
-  Dir.chdir(kos) { system("git", "init", "-q", "-b", "main", "."); %w[user.name user.email].each { |k| system("git", "config", k, "t") }; system("git", "add", "-A"); system("git", "commit", "-q", "-m", "base") }
+  Dir.chdir(kos) { system("git", "init", "-q", "-b", "main", "."); system("git", "config", "core.hooksPath", "/dev/null"); %w[user.name user.email].each { |k| system("git", "config", k, "t") }; system("git", "add", "-A"); system("git", "commit", "-q", "-m", "base") }
   cfg = File.join(t, "cfg.json"); File.write(cfg, JSON.generate("destinatario" => "owner@test", "correo_env" => "/dev/null"))
   env = { "KOS_LANG" => "en", "KOS_ROOT" => kos, "KOS_ESTADO" => estado, "KOS_CONFIG" => cfg, "KOS_CORREO" => correo }
   run = ->(tool, *args, entrada: nil) { e = env.dup; e["KOS_TEST_ENTRADA"] = entrada if entrada; Open3.capture2e(e, "ruby", File.join(kos, "tools", tool), *args) }

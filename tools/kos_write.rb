@@ -12,6 +12,14 @@ ARGV.map! { |a| a.dup.force_encoding(Encoding::UTF_8) }
 #   decision      --titulo "..." --proyecto ID (--texto | --archivo)     # número asignado sin choques, estado: propuesta
 #   lista         --lista movies.md --fila "| a | b |"
 #   archivo       --ruta R --archivo F        # crea o reemplaza un archivo entero (para lo que no tiene operación)
+#   proyecto nuevo --id ID --nombre "Nombre" --objetivo "..." [--prioridad N] [--estado activo] [--nota "..."] [--codigo "dónde vive"]
+#                                              # alta completa en un solo commit: manifest, project.md, tareas.md, links.md, registro e índice
+#                                              # (la fila va a projects/index.md, o a projects/archivados.md si el estado es archivado o finalizado)
+#                                              # (estados: activo, pausado, archivado, finalizado; id: minúsculas, números y guiones)
+#   proyecto estado --id ID --estado ESTADO [--nota "..."] # actualiza manifest, registro, índice y ficha en una transacción
+#                                              # estados: activo, activo-operativo, pausado, postergado, en-planificacion, archivado, finalizado, cerrado
+#                                              # si el estado pasa a archivado, finalizado o cerrado (o vuelve), mueve la fila entre index.md y archivados.md
+#   pendientes regenerar                      # regenera projects/pendientes.md (también entra solo en la misma transacción si se toca una ficha o tareas.md)
 #   tomar         --proyecto ID [--minutos 30] [--nota "..."]   # reclamo: "estoy trabajando en esto"
 #   soltar        --proyecto ID
 #   reclamos                                  # quién está trabajando en qué
@@ -36,13 +44,16 @@ require "tmpdir"
 require "rubygems/package"
 require "stringio"
 require "yaml"
+require_relative "lib/kos_pendientes"
 
 ROOT = Pathname.new(ENV["KOS_ROOT"] || File.join(__dir__, "..")).expand_path
 require_relative "lib/kos_como_servicio"
 KosComoServicio.relanzar(File.realpath(__FILE__), ROOT)
 MODO_ARCHIVO = KosComoServicio.modo_archivo(ROOT)
-LOCK_FILE = ROOT.join(".git/kos-write.lock")
-CLAIMS_FILE = ROOT.join(".git/kos-claims.json")
+git_dir = Pathname.new(Open3.capture2("git", "-C", ROOT.to_s, "rev-parse", "--git-dir").first.strip)
+git_dir = ROOT.join(git_dir) unless git_dir.absolute?
+LOCK_FILE = git_dir.join("kos-write.lock")
+CLAIMS_FILE = git_dir.join("kos-claims.json")
 TODAY = Date.today.iso8601
 # Formatos según el idioma del KOS (kos.yaml → lang: en); sin kos.yaml o sin lang, español.
 EN = (File.read(ROOT.join("kos.yaml"))[/^lang:\s*(\w+)/, 1] == "en" rescue false)
@@ -72,15 +83,16 @@ end
 OPT_EN = { "--project" => "--proyecto", "--text" => "--texto", "--section" => "--seccion", "--search" => "--buscar", "--title" => "--titulo",
            "--file" => "--archivo", "--list" => "--lista", "--row" => "--fila", "--path" => "--ruta", "--note" => "--nota", "--since" => "--desde",
            "--message" => "--mensaje", "--minutes" => "--minutos", "--done" => "--hecha", "--detail" => "--detalle", "--agent" => "--agente",
-           "--help" => "--ayuda" }.freeze
-OP_EN = { "task" => "tarea", "list" => "lista", "file" => "archivo", "take" => "tomar", "release" => "soltar", "claims" => "reclamos", "closing" => "cierre" }.freeze
-SUB_EN = { "add" => "agregar", "close" => "cerrar" }.freeze
+           "--help" => "--ayuda", "--name" => "--nombre", "--goal" => "--objetivo", "--priority" => "--prioridad",
+           "--status" => "--estado", "--code" => "--codigo" }.freeze
+OP_EN = { "task" => "tarea", "list" => "lista", "file" => "archivo", "take" => "tomar", "release" => "soltar", "claims" => "reclamos", "closing" => "cierre", "project" => "proyecto" }.freeze
+SUB_EN = { "add" => "agregar", "close" => "cerrar", "new" => "nuevo", "status" => "estado" }.freeze
 ARGV.map! { |a| OPT_EN.fetch(a, a) }
 opts = { seccion: "Por hacer", minutos: 30, desde: "12 hours ago" }
 parser = OptionParser.new do |o|
   o.banner = t("Uso: ruby tools/kos_write.rb --agente NOMBRE <operación> [opciones]", "Usage: ruby tools/kos_write.rb --agent NAME <operation> [options]")
   o.on("--agente NOMBRE") { |v| opts[:agente] = v }
-  %i[proyecto texto seccion buscar titulo archivo lista fila ruta nota desde mensaje].each do |k|
+  %i[proyecto texto seccion buscar titulo archivo lista fila ruta nota desde mensaje id nombre objetivo prioridad estado codigo].each do |k|
     o.on("--#{k} VALOR") { |v| opts[k] = v }
   end
   o.on("--minutos N", Integer) { |v| opts[:minutos] = v }
@@ -91,7 +103,7 @@ end
 parser.parse!
 op = ARGV.shift
 op = OP_EN.fetch(op, op)
-sub = ARGV.shift if op == "tarea"
+sub = ARGV.shift if %w[tarea proyecto pendientes].include?(op)
 sub = SUB_EN.fetch(sub, sub) if sub
 agente = (opts[:agente] || ENV["KOS_AGENTE"]).to_s.strip.downcase
 
@@ -188,6 +200,13 @@ def transact(changes, agente, message)
       new_disk = disk == in_head ? new_head : fn.call(disk)
       [rel, new_head, new_disk]
     end
+    if changes.key?(KosPendientes::RUTA)
+      head_overrides = plan.to_h { |rel, text, _disk| [rel, text] }
+      disk_overrides = plan.to_h { |rel, _text, disk| [rel, disk] }
+      generated_head = KosPendientes.generar(ROOT, head_overrides)
+      generated_disk = KosPendientes.generar(ROOT, disk_overrides)
+      plan.map! { |rel, text, disk| rel == KosPendientes::RUTA ? [rel, generated_head, generated_disk] : [rel, text, disk] }
+    end
 
     Dir.mktmpdir("kos-index-") do |tmp|
       env = { "GIT_INDEX_FILE" => File.join(tmp, "index") }
@@ -279,7 +298,9 @@ def close_task(text, needle)
   block << lines[k + block.size] while lines[k + block.size]&.match?(/\A {2,}\S/)
   lines.slice!(k, block.size)
   block[0] = block[0].sub("- [ ]", "- [x]").sub(/\s*\((creada|created) [^)]*\)\s*$/, "").rstrip + " (#{L[:done]} #{TODAY})\n"
-  insert_in_section(lines.join, section("Hechas"), block.join.chomp)
+  # Algunos proyectos llaman a la sección "## Hecho" en vez de "## Hechas".
+  hechas = ["Hechas", "Hecho"].map { |n| section(n) }.find { |n| lines.any? { |l| l.strip == "## #{n}" } } || section("Hechas")
+  insert_in_section(lines.join, hechas, block.join.chomp)
 end
 
 def append_table_row(text, row)
@@ -290,23 +311,120 @@ def append_table_row(text, row)
   lines.join
 end
 
+# --- Proyecto nuevo: archivos que el validador exige juntos (manifest, project.md, registro) ---
+ESTADOS_PROYECTO = { "activo" => "active", "pausado" => "paused", "archivado" => "archived", "finalizado" => "finished" }.freeze
+ESTADOS_CAMBIO = { "activo" => "active", "activo-operativo" => "active-operational", "pausado" => "paused", "postergado" => "deferred", "en-planificacion" => "planning", "archivado" => "archived", "finalizado" => "finished", "cerrado" => "finished" }.freeze
+ETIQUETAS_ESTADO = { "activo-operativo" => "activo operativo", "en-planificacion" => "en planificación" }.freeze
+
+def update_project_status(text, id, lifecycle)
+  raise KosError, "No existe el archivo del proyecto en HEAD" if text.nil?
+  text.sub(/^lifecycle:\s*\S+\s*$/, "lifecycle: #{lifecycle}").tap do |out|
+    raise KosError, "No se encontró lifecycle en projects/#{id}/manifest.yaml" if out == text
+  end
+end
+
+def update_registry_status(text, id, lifecycle)
+  raise KosError, "registry/projects.yaml no existe en HEAD" if text.nil?
+  lines = text.lines
+  start = lines.index { |line| line.match?(/^  - id: #{Regexp.escape(id)}\s*$/) }
+  raise KosError, "El proyecto #{id} no está en el registro" unless start
+  finish = (start + 1...lines.size).find { |i| lines[i].match?(/^  - id:/) } || lines.size
+  idx = (start...finish).find { |i| lines[i].match?(/^    lifecycle:/) }
+  raise KosError, "El registro de #{id} no tiene lifecycle" unless idx
+  lines[idx] = lines[idx].sub(/lifecycle:\s*\S+/, "lifecycle: #{lifecycle}")
+  lines.join
+end
+
+def update_index_status(text, id, visible, label = nil)
+  raise KosError, "projects/index.md no existe en HEAD" if text.nil?
+  lines = text.lines
+  idx = lines.index { |line| line.start_with?("|") && line.include?("`projects/#{id}`") }
+  raise KosError, "No hay fila de #{id} en projects/index.md" unless idx
+  cols = lines[idx].split("|")
+  # Si el índice ya dice este estado, no se pisa (se conservan fecha y detalle)
+  return text if label && cols[2].to_s.strip.downcase.match?(/\A#{Regexp.escape(label.downcase)}(?! operativo)(\s|\(|;|\z)/)
+  cols[2] = " #{visible} "
+  lines[idx] = cols.join("|")
+  lines.join
+end
+
+# --- Índice de proyectos partido: vigentes en index.md; archivados, cerrados y finalizados en archivados.md ---
+INDICE_VIGENTES = "projects/index.md"
+INDICE_ARCHIVADOS = "projects/archivados.md"
+ESTADOS_CERRADOS = %w[archivado finalizado cerrado].freeze
+
+def indice_para(estado) = ESTADOS_CERRADOS.include?(estado) ? INDICE_ARCHIVADOS : INDICE_VIGENTES
+
+def project_row_index(lines, id) = lines.index { |line| line.start_with?("|") && line.include?("`projects/#{id}`") }
+
+# Cambios del índice para pasar el proyecto a `estado`: actualiza su fila y, si corresponde, la mueve de un archivo al otro.
+def index_changes_for_status(id, estado, visible, detail, label)
+  src = [INDICE_VIGENTES, INDICE_ARCHIVADOS].find { |f| (txt = head_text(f)) && project_row_index(txt.lines, id) }
+  raise KosError, t("No hay fila de #{id} en #{INDICE_VIGENTES} ni en #{INDICE_ARCHIVADOS}", "No row for #{id} in #{INDICE_VIGENTES} or #{INDICE_ARCHIVADOS}") unless src
+  dest = indice_para(estado)
+  updated = update_index_status(head_text(src), id, "#{visible} (#{detail})", label)
+  return { src => ->(tx) { update_index_status(tx, id, "#{visible} (#{detail})", label) } } if src == dest
+  lines = updated.lines
+  row = lines.delete_at(project_row_index(lines, id))
+  { src => ->(_) { lines.join }, dest => ->(tx) { append_table_row(tx, row) } }
+end
+
+def update_project_status_line(text, id, visible, note)
+  raise KosError, "projects/#{id}/project.md no existe en HEAD" if text.nil?
+  lines = text.lines
+  idx = lines.index { |line| line.start_with?("Estado:") }
+  raise KosError, "Falta la línea Estado: en projects/#{id}/project.md" unless idx
+  previous = lines[idx].sub(/^Estado:\s*/, "").strip
+  # Si la ficha ya dice este estado, no se pisa (se conservan fecha y detalle)
+  return text if previous.downcase.match?(/\A#{Regexp.escape(visible.downcase)}(?! operativo)(\s|\(|;|[.,]|\z)/) && note.to_s.strip.empty?
+  detail = "#{TODAY}#{note.to_s.strip.empty? ? "" : "; #{note.strip}"}"
+  lines[idx] = "Estado: #{visible.capitalize} (#{detail}); antes: #{previous}\n"
+  lines.join
+end
+
+def append_project_registry(text, id, nombre, lifecycle, prioridad, nota)
+  raise KosError, t("registry/projects.yaml no existe en HEAD", "registry/projects.yaml does not exist in HEAD") if text.nil?
+  raise KosError.new(t("El proyecto #{id} ya está en el registro", "Project #{id} is already in the registry"), 2) if text.match?(/^\s*- id: #{Regexp.escape(id)}\s*$/)
+  entry = "  - id: #{id}\n    name: #{nombre.to_json}\n    lifecycle: #{lifecycle}\n    priority: #{prioridad}\n    confidence: medium\n    path: projects/#{id}\n"
+  entry += "    registry_note: #{nota.to_json}\n" unless nota.to_s.strip.empty?
+  text.end_with?("\n") ? text + entry : text + "\n" + entry
+end
+
+def new_project_files(o)
+  id = o[:id]
+  lifecycle = ESTADOS_PROYECTO.fetch(o[:estado])
+  manifest = "schema_version: 1\nproject_id: #{id}\nname: #{o[:nombre].strip.to_json}\nlifecycle: #{lifecycle}\npriority: #{o[:prioridad]}\nowner: titular\n" \
+             "context:\n  global: [constitution]\n  areas: []\n  project: [\"project:#{id}\"]\nskills: {enabled: [], planned: []}\n" \
+             "tools:\n  read: [projects/#{id}]\n  write: [projects/#{id}]\nmemory: {scope: \"project:#{id}\", cross_project: deny}\n" \
+             "dependencies: {read_only: []}\nsecurity: {max_autonomy: A2, sensitivity: internal}\ndefinition_of_done:\n  - codigo-en-repositorio\n  - ningun-despliegue-sin-aprobacion-de-titular\n"
+  codigo = o[:codigo].to_s.strip.empty? ? "todavía no hay (a definir)" : o[:codigo].strip
+  project = "# #{o[:nombre].strip}\n\nID: `#{id}`\nAlcance: `project:#{id}`\nEstado: #{o[:estado].capitalize}\nPropietario: titular\nRegistrado: #{TODAY}\n\n" \
+            "## Objetivo\n\n#{o[:objetivo].strip}\n\n## Dónde vive cada cosa\n\n- **Estado y tareas:** este proyecto y `tareas.md`.\n- **Código:** #{codigo}.\n- **Links:** `links.md`.\n\n" \
+            "## Próxima acción\n\nDefinir las primeras tareas en `tareas.md`.\n"
+  tareas = "# Tareas — #{id}\n\nConvención en `ONBOARDING/RECETAS.md`.\n\n## En curso\n\n## Por hacer\n\n## Backlog\n\n## Bloqueadas\n\n## Hechas\n"
+  links = "# Links — #{id}\n\n- (sin links todavía)\n"
+  { "projects/#{id}/manifest.yaml" => manifest, "projects/#{id}/project.md" => project, "projects/#{id}/tareas.md" => tareas, "projects/#{id}/links.md" => links }
+end
+
 begin
-  if %w[tarea inbox decision lista archivo tomar soltar].include?(op) && !agente.match?(%r{\A[a-z0-9][a-z0-9/_-]{0,30}\z})
+  if %w[tarea proyecto inbox decision lista archivo tomar soltar pendientes].include?(op) && !agente.match?(%r{\A[a-z0-9][a-z0-9/_-]{0,30}\z})
     raise KosError.new(t("Falta --agente (ej.: claude, codex, cursor/agente) o KOS_AGENTE", "Missing --agente (e.g. claude, codex, cursor/agent) or KOS_AGENTE"), 2)
   end
 
   case [op, sub]
+  in ["pendientes", "regenerar"]
+    with_lock { puts transact({ KosPendientes::RUTA => ->(_) { KosPendientes.generar(ROOT) } }, agente, "pendientes de titular: regenerar vista") }
   in ["tarea", "agregar"]
     need(opts, :proyecto, :texto)
     rel = tasks_rel(opts[:proyecto])
     warn_claim(opts[:proyecto], agente)
     line = opts[:hecha] ? "- [x] #{opts[:texto].strip} (#{L[:done]} #{TODAY})" : "- [ ] #{opts[:texto].strip} (#{L[:created]} #{TODAY})"
     line += "\n      #{opts[:detalle].strip}" if opts[:detalle]
-    with_lock { puts transact({ rel => ->(t) { insert_in_section(t, section(opts[:seccion]), line) } }, agente, opts[:mensaje] || "#{opts[:proyecto]}: #{L[:msg_task]}") }
+    with_lock { puts transact({ rel => ->(t) { insert_in_section(t, section(opts[:seccion]), line) }, KosPendientes::RUTA => ->(_) { KosPendientes.generar(ROOT) } }, agente, opts[:mensaje] || "#{opts[:proyecto]}: #{L[:msg_task]}") }
   in ["tarea", "cerrar"]
     need(opts, :proyecto, :buscar)
     rel = tasks_rel(opts[:proyecto])
-    with_lock { puts transact({ rel => ->(t) { close_task(t, opts[:buscar]) } }, agente, opts[:mensaje] || "#{opts[:proyecto]}: #{L[:msg_done]}") }
+    with_lock { puts transact({ rel => ->(t) { close_task(t, opts[:buscar]) }, KosPendientes::RUTA => ->(_) { KosPendientes.generar(ROOT) } }, agente, opts[:mensaje] || "#{opts[:proyecto]}: #{L[:msg_done]}") }
   in ["inbox", nil]
     need(opts, :titulo)
     body = read_body(opts)
@@ -345,7 +463,49 @@ begin
     with_lock do
       disk = ROOT.join(rel).file? ? File.read(ROOT.join(rel), encoding: "utf-8") : nil
       raise KosError, t("#{rel} tiene cambios sin commitear de otro agente; no lo piso", "#{rel} has uncommitted changes from another agent; not overwriting it") if disk && disk != head_text(rel)
-      puts transact({ rel => ->(_) { body } }, agente, opts[:mensaje] || t("#{rel.split("/")[0, 2].join("/")}: actualizado", "#{rel.split("/")[0, 2].join("/")}: updated"))
+      changes = { rel => ->(_) { body } }
+      changes[KosPendientes::RUTA] = ->(_) { KosPendientes.generar(ROOT) } if rel.match?(%r{\Aprojects/[^/]+/(?:project|tareas)\.md\z})
+      puts transact(changes, agente, opts[:mensaje] || t("#{rel.split("/")[0, 2].join("/")}: actualizado", "#{rel.split("/")[0, 2].join("/")}: updated"))
+    end
+  in ["proyecto", "nuevo"]
+    need(opts, :id, :nombre, :objetivo)
+    id = opts[:id].strip
+    raise KosError.new(t("Id inválido '#{id}': usa minúsculas, números y guiones (ej.: mi-proyecto)", "Invalid id '#{id}': use lowercase letters, digits and hyphens (e.g. my-project)"), 2) unless id.match?(/\A[a-z0-9]+(-[a-z0-9]+)*\z/) && id.size <= 60
+    opts[:id] = id
+    opts[:estado] = (opts[:estado] || "activo").strip.downcase
+    raise KosError.new(t("Estado inválido '#{opts[:estado]}': #{ESTADOS_PROYECTO.keys.join(", ")}", "Invalid status '#{opts[:estado]}': #{ESTADOS_PROYECTO.keys.join(", ")}"), 2) unless ESTADOS_PROYECTO.key?(opts[:estado])
+    opts[:prioridad] = (opts[:prioridad] || "3").strip
+    raise KosError.new(t("--prioridad debe ser un número del 1 al 5", "--prioridad must be a number from 1 to 5"), 2) unless opts[:prioridad].match?(/\A[1-5]\z/)
+    [:nombre, :objetivo, :codigo, :nota].each { |k| raise KosError.new(t("--#{k} no puede tener saltos de línea", "--#{k} cannot contain line breaks"), 2) if k != :objetivo && opts[k].to_s.match?(/[\r\n]/) }
+    with_lock do
+      raise KosError.new(t("El proyecto #{id} ya existe", "Project #{id} already exists"), 2) if ROOT.join("projects", id).exist? || !git("ls-tree", "--name-only", "HEAD", "projects/#{id}", ok: false)[0].strip.empty?
+      changes = new_project_files(opts).transform_values { |text| ->(_) { text } }
+      changes[KosPendientes::RUTA] = ->(_) { KosPendientes.generar(ROOT) }
+      changes["registry/projects.yaml"] = ->(tx) { append_project_registry(tx, id, opts[:nombre].strip, ESTADOS_PROYECTO[opts[:estado]], opts[:prioridad], opts[:nota]) }
+      row = "| #{opts[:nombre].strip.tr("|", "/")} | #{opts[:estado]} | #{opts[:prioridad]} | `projects/#{id}` | #{opts[:codigo].to_s.strip.empty? ? "sin código todavía" : opts[:codigo].strip.tr("|", "/")} |"
+      changes[indice_para(opts[:estado])] = ->(tx) { append_table_row(tx, row) }
+      puts transact(changes, agente, opts[:mensaje] || "#{id}: alta del proyecto")
+      puts "projects/#{id}/"
+    end
+  in ["proyecto", "estado"]
+    need(opts, :id, :estado)
+    id = opts[:id].strip
+    raise KosError.new(t("Id inválido '#{id}'", "Invalid id '#{id}'"), 2) unless id.match?(/\A[a-z0-9]+(-[a-z0-9]+)*\z/) && id.size <= 60
+    estado = opts[:estado].strip.downcase
+    raise KosError.new(t("Estado inválido '#{estado}': #{ESTADOS_CAMBIO.keys.join(", ")}", "Invalid status '#{estado}': #{ESTADOS_CAMBIO.keys.join(", ")}"), 2) unless ESTADOS_CAMBIO.key?(estado)
+    raise KosError.new(t("--nota no puede tener saltos de línea ni |", "--note cannot contain line breaks or |"), 2) if opts[:nota].to_s.match?(/[\r\n|]/)
+    lifecycle = ESTADOS_CAMBIO.fetch(estado)
+    visible = ETIQUETAS_ESTADO.fetch(estado, estado)
+    with_lock do
+      changes = {
+        "projects/#{id}/manifest.yaml" => ->(tx) { update_project_status(tx, id, lifecycle) },
+        "registry/projects.yaml" => ->(tx) { update_registry_status(tx, id, lifecycle) },
+        "projects/#{id}/project.md" => ->(tx) { update_project_status_line(tx, id, visible, opts[:nota]) },
+        KosPendientes::RUTA => ->(_) { KosPendientes.generar(ROOT) }
+      }
+      nota = opts[:nota].to_s.strip
+      changes.merge!(index_changes_for_status(id, estado, visible, "#{TODAY}#{nota.empty? ? "" : "; #{nota}"}", nota.empty? ? visible : nil))
+      puts transact(changes, agente, opts[:mensaje] || "#{id}: estado #{estado}")
     end
   in ["tomar", nil]
     need(opts, :proyecto)
@@ -377,7 +537,7 @@ begin
     puts t("Comprobado con: validador — #{vout[/Errores: \d+/] || "sin resultado"}", "Verified with: validator — #{vout[/Errores: \d+/] || "no result"}")
     puts t("Falta: (completar)", "Missing: (fill in)")
   else
-    raise KosError.new(parser.banner + t("\nOperaciones: tarea agregar|cerrar, inbox, decision, lista, archivo, tomar, soltar, reclamos, cierre. Ayuda: --ayuda", "\nOperations: task add|close, inbox, decision, list, file, take, release, claims, closing (the Spanish names also work). Help: --help"), 2)
+    raise KosError.new(parser.banner + t("\nOperaciones: pendientes regenerar, tarea agregar|cerrar, proyecto nuevo, inbox, decision, lista, archivo, tomar, soltar, reclamos, cierre. Ayuda: --ayuda", "\nOperations: project new, task add|close, inbox, decision, list, file, take, release, claims, closing (the Spanish names also work). Help: --help"), 2)
   end
 rescue KosError => e
   warn e.message

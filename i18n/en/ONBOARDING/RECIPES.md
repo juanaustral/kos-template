@@ -1,41 +1,86 @@
 # Recipes: how to do routine tasks in KOS
 
-They all follow the same rule: **read the file, make the smallest change, reread to verify, validate and commit** (`ruby tools/kos_validate.rb` must report 0 errors). If the request is ambiguous, don't write: ask {{OWNER_NAME}}.
+Write with `tools/kos_write.rb`, from the KOS folder. It checks that no errors appear and saves the version by itself: do not make another commit. Replace `AI` with your name in lowercase (`claude`, `codex`, `cursor`).
 
-## Capture an idea or note
-- New file: `knowledge/inbox/YYYY-MM-DD-topic.md` using `templates/inbox.md` (`# Title`, `Source`, `Date`, `Status: proposed`, `Sensitivity` and the text).
-- Do not promote it to a project or to Base without approval. An idea is not an active project.
-- Loose notes already sorted: `knowledge/lists/notes.md` (`| Date | Topic | Note | Status | Source |`).
+After writing, reread what you wrote. If the command fails, show the error to {{OWNER_NAME}} and do not say it was saved. If the request is ambiguous or a required detail is missing, ask before writing. Do not make things up.
 
-## See projects and next steps
-- List and status: `projects/index.md`. Detail: `projects/<folder>/project.md` ("Next action" section).
-- Tasks: `projects/<folder>/tasks.md`. The next step is the first task under `## In progress`; if empty, the first under `## To do`.
+For tasks without their own command, use `file`: read the whole file, make the smallest change in a copy outside KOS and save it.
 
-## Add or move a task
-- File: `projects/<folder>/tasks.md`, with sections `## In progress`, `## To do`, `## Backlog`, `## Blocked`, `## Done`.
-- Line: `- [ ] Title — context (created YYYY-MM-DD)`. When finished: `- [x] Title (done YYYY-MM-DD)` and move it to `## Done`.
-- A task is marked done only when the result was verified (published, delivered, merged), not before.
+```bash
+ruby tools/kos_write.rb --agent AI file --path PATH --file COPY
+```
+
+Without a terminal, make the same change by hand in the file named, or hand over the "To log in KOS" block.
+
+## Write down an idea or note
+```bash
+ruby tools/kos_write.rb --agent AI inbox --title "Topic" --text "What was said"
+```
+- It goes to `knowledge/inbox/` as a proposal. An idea is not an active project.
+- Short note already sorted: `ruby tools/kos_write.rb --agent AI list --list notes.md --row "| YYYY-MM-DD | Topic | Note | Current | Source |"`.
+
+## Find something written down
+```bash
+git grep -niI --untracked "word" -- knowledge projects decisions
+```
+Try synonyms too. Answer citing the file. If it is not there, say it was never written down; do not rebuild it from memory.
+
+## Status and "what is waiting on me"
+- Projects and status: `projects/index.md`. Detail of one: its `project.md` and `tasks.md`.
+- What is waiting on {{OWNER_NAME}}: `projects/pendientes.md`. It updates itself when tasks or statuses are written; if it is missing or old: `ruby tools/kos_write.rb --agent AI pendientes regenerar`.
+- A project's next step is the first task under `## In progress`; if there is none, the first under `## To do`.
+- Answer briefly: where each active project stands, what is blocked and what {{OWNER_NAME}} has to do.
+
+## Add or close a task
+```bash
+ruby tools/kos_write.rb --agent AI task add --project ID --text "Title — context"
+ruby tools/kos_write.rb --agent AI task close --project ID --search "part of the title"
+```
+- `ID` is the folder name in `projects/`.
+- If the task is for {{OWNER_NAME}} to do, start the text with `{{OWNER_NAME}}: ` so it shows up in `projects/pendientes.md`.
+- Close a task only if you checked the result or {{OWNER_NAME}} says it is done. The command does not check for you. If you do not know, leave it open and ask.
+- To move it to `## In progress` or `## Blocked`, edit `tasks.md` with `file`.
 
 ## Log a decision
-- New file: `decisions/DEC-NNN-short-topic.md` using `templates/decision.md` (`NNN` = next free number in `decisions/index.md`).
-- Add the row to `decisions/index.md`. If it replaces another, change the old one's status to `replaced by DEC-NNN`; never delete it.
+```bash
+ruby tools/kos_write.rb --agent AI decision --title "What was decided" --project ID --text "Reason, rejected alternatives and consequences"
+```
+- The number is assigned for you and it is saved as proposed in `decisions/index.md`. If it belongs to no project, use `--project global`.
+- If it replaces another one, say so in the text. Changing an approved decision needs {{OWNER_NAME}}'s confirmation; never delete it.
 
 ## Create a project
-1. Ask {{OWNER_NAME}} to confirm the name, goal and status.
-2. Create `projects/<id>/` with `manifest.yaml`, `project.md` and `tasks.md` from `templates/` (`id` in lowercase with hyphens).
-3. Add the project to `registry/projects.yaml` and a row to `projects/index.md`. The status must match in all three places.
+Confirm the name and goal with {{OWNER_NAME}}.
+```bash
+ruby tools/kos_write.rb --agent AI project new --id my-project --name "Name" --goal "What it is for"
+```
+It creates the folder and adds it to the registry and the index. `--id` uses lowercase letters, digits and hyphens.
 
 ## Change a project's status
-- Change `lifecycle` in `registry/projects.yaml`, the Status column in `projects/index.md` and the `Status:` line in `project.md`, in the same commit. Values: `active`, `paused`, `finished`, `archived`.
+```bash
+ruby tools/kos_write.rb --agent AI project status --id ID --status paused --note "Reason"
+```
+Statuses: `active`, `paused`, `deferred`, `planning`, `archived`, `finished`, `closed`.
 
 ## Log a reminder
-- File: `knowledge/lists/reminders.md`, `| Status | Date | Time | Reminder | Context | Source |`.
-- If date or time is missing, mark it "to be clarified". Do not write to calendars or external services without approval.
+```bash
+ruby tools/kos_write.rb --agent AI list --list reminders.md --row "| Pending | YYYY-MM-DD | HH:MM | Reminder | Context | Source |"
+```
+If date or time is missing, ask; if there is none, write `to be clarified`. KOS does not ring at that time: say so. Do not write to calendars or external services without approval.
 
 ## Save a tool or app
-- File: `knowledge/lists/software.md`, `| Status | Name | Category | Use | Link | Note | Source |`.
+```bash
+ruby tools/kos_write.rb --agent AI list --list software.md --row "| Status | Name | Category | Use | Link | Note | Source |"
+```
 
-## Learning something about {{OWNER_NAME}}
-- Don't keep it in your memory. Propose it in `knowledge/inbox/` with `Status: proposed`. It only goes into `knowledge/profile.md` or `knowledge/areas/` with their approval.
+## Save a preference or a fact about {{OWNER_NAME}}
+- Do not keep it in your memory.
+- If {{OWNER_NAME}} says it and asks to keep it ("from now on…", "note that I prefer…"), add it to its section of `knowledge/profile.md` with `file`. If it applies to one project only, it goes in its `project.md`.
+- If you inferred it yourself, save it with `inbox` as a proposal. It reaches the profile only with their approval.
+
+## Close a piece of work
+```bash
+ruby tools/kos_write.rb --agent AI closing
+```
+It lists what you wrote with `kos_write.rb` in the last three hours. Copy the first two lines, add how you checked the result of the work, and write the third one yourself: what is still pending and a single next action, or `nothing`. Do not hand over the text in parentheses.
 
 <!-- kos:modules -->

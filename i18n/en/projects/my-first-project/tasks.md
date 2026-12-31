@@ -4,12 +4,12 @@ Convention in `ONBOARDING/RECIPES.md`.
 
 ## In progress
 
-- [ ] Connect an AI to KOS and ask for a five-line summary of the system — guide in `docs/manual/03-connect-your-ais.md` (created {{FECHA_INSTALACION}})
+- [ ] {{OWNER_NAME}}: Connect an AI to KOS and ask for a five-line summary of the system — guide in `docs/manual/03-connect-your-ais.md` (created {{FECHA_INSTALACION}})
 
 ## To do
 
-- [ ] Fill in `knowledge/profile.md` with the AI's help (created {{FECHA_INSTALACION}})
-- [ ] Add your real projects to `projects/` (created {{FECHA_INSTALACION}})
+- [ ] {{OWNER_NAME}}: Fill in `knowledge/profile.md` with the AI's help (created {{FECHA_INSTALACION}})
+- [ ] {{OWNER_NAME}}: Add your real projects to `projects/` (created {{FECHA_INSTALACION}})
 
 ## Backlog
 

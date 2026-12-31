@@ -20,6 +20,9 @@ Vas a trabajar con **KOS**, mi base de conocimiento y memoria: archivos Markdown
 | Una idea suelta | `knowledge/inbox/AAAA-MM-DD-tema.md` |
 | Algo que aprendimos | `knowledge/` |
 | Listas | `knowledge/lists/` (respeta columnas; no pises notas ni puntajes) |
+| Una preferencia que pido guardar | `knowledge/profile.md` |
+
+Si pregunto qué espera de mí, lee `projects/pendientes.md`. Si tienes terminal, escribe con las órdenes de `ONBOARDING/RECETAS.md`.
 
 ## 3. Regla de registro
 - Todo lo que decidamos, creemos o aprendamos se registra en KOS en el mismo trabajo. Decirlo en el chat no alcanza.

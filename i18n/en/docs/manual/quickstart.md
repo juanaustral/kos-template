@@ -1,6 +1,6 @@
 # KOS in ten minutes
 
-> **Not comfortable with the terminal?** Ask your AI to install it: the message to copy and paste is in [INSTALL.md](https://github.com/juanaustral/kos-template/blob/main/INSTALL.md).
+> **Not comfortable with the terminal?** Ask your AI to install it: the message to copy and paste is in [INSTALL.md](https://github.com/juanaustral/kos-template/blob/v1.8.0-rc.1/INSTALL.md).
 
 1. **Requirements**: Git and Ruby 3 installed ([how](01-installation.md)). Check with `git --version` and `ruby -v`.
 2. **Copy the template** into a folder of your own, e.g. `~/kos`. If you received it on GitHub, use "Use this template" and create a **private** repository.

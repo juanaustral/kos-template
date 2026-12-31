@@ -12,7 +12,7 @@ The app exists for macOS, Windows and Linux.
 | Local project in ChatGPT | Reads and changes files in the folders you add | Depends on your plan and workspace | B1 |
 | Project with uploaded files | Reads what you upload and answers | Free: 5 files; Go and Plus: 25; Pro, Business, Enterprise and Edu: 40 | B2 |
 
-The install guide is [INSTALL.md](https://github.com/juanaustral/kos-template/blob/main/INSTALL.md).
+The install guide is [INSTALL.md](https://github.com/juanaustral/kos-template/blob/v1.8.0-rc.1/INSTALL.md).
 
 Tasks you start on the web or on your phone can't reach the files on your computer.
 

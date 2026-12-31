@@ -51,7 +51,7 @@ Solo **Base** es fuente de verdad vigente. Entrada nunca manda.
 
 ### Descargar (gratis)
 
-KOS es **gratis**. Descarga la última versión (un ZIP) desde [Releases](https://github.com/juanaustral/kos-template/releases/latest), o usa **Use this template** en GitHub. Sin cuenta, sin suscripción, sin servicio. Licencia PolyForm Shield 1.0.0: úsalo y modifícalo para lo que quieras; no puedes venderlo ni ofrecerlo como producto propio.
+KOS es **gratis**. Versión previa v1.8.0-rc.1: [descargar el ZIP](https://github.com/juanaustral/kos-template/archive/refs/tags/v1.8.0-rc.1.zip) · [ver la versión](https://github.com/juanaustral/kos-template/releases/tag/v1.8.0-rc.1). La estable anterior sigue en [Releases](https://github.com/juanaustral/kos-template/releases/latest). También puedes usar **Use this template** en GitHub. Sin cuenta, sin suscripción, sin servicio. Licencia PolyForm Shield 1.0.0: úsalo y modifícalo para lo que quieras; no puedes venderlo ni ofrecerlo como producto propio.
 
 **¿Dudas o errores?** Abre un [Issue](https://github.com/juanaustral/kos-template/issues). No pegues datos personales, contraseñas ni tokens: es público.
 
@@ -61,7 +61,8 @@ Copia este mensaje y pégalo en la IA que ya usas. La guía que va a seguir es [
 
 ```text
 Quiero que instales KOS, un sistema para guardar mis proyectos, tareas, decisiones e ideas en archivos míos.
-La guía es el archivo INSTALAR.md de https://github.com/juanaustral/kos-template (usa la última versión publicada en Releases). Si no puedes abrir el enlace, pídeme que te adjunte el ZIP.
+Usa la versión previa v1.8.0-rc.1 (https://github.com/juanaustral/kos-template/releases/tag/v1.8.0-rc.1), no la «última». La guía es https://github.com/juanaustral/kos-template/blob/v1.8.0-rc.1/INSTALAR.md y el ZIP es https://github.com/juanaustral/kos-template/archive/refs/tags/v1.8.0-rc.1.zip
+Si no puedes abrir los enlaces, pídeme que te adjunte el ZIP.
 Léela entera y síguela. Primero dime qué puedes hacer aquí (usar una terminal, crear y editar archivos, o solo leer y responder) y qué camino vas a usar.
 Hazme las preguntas de una sola vez. Pide mi OK antes de instalar programas, tocar una carpeta que ya tenga cosas, cambiar la configuración de esta app o publicar algo.
 No inventes datos sobre mí. Si algo falla, dímelo; no digas que quedó instalado sin haberlo comprobado.
@@ -228,7 +229,7 @@ Only **Base** is the current source of truth. Inbox never overrides.
 
 ### Download (free)
 
-KOS is **free**. Download the latest version (a ZIP) from [Releases](https://github.com/juanaustral/kos-template/releases/latest), or use **Use this template** on GitHub. No account, no subscription, no service. PolyForm Shield 1.0.0 license: use and change it for anything; you may not sell it or offer it as your own product.
+KOS is **free**. v1.8.0-rc.1 preview: [download the ZIP](https://github.com/juanaustral/kos-template/archive/refs/tags/v1.8.0-rc.1.zip) · [see the release](https://github.com/juanaustral/kos-template/releases/tag/v1.8.0-rc.1). The previous stable version is still in [Releases](https://github.com/juanaustral/kos-template/releases/latest). You can also use **Use this template** on GitHub. No account, no subscription, no service. PolyForm Shield 1.0.0 license: use and change it for anything; you may not sell it or offer it as your own product.
 
 **Questions or bugs?** Open an [Issue](https://github.com/juanaustral/kos-template/issues). Don't paste personal data, passwords or tokens: it is public.
 
@@ -238,7 +239,8 @@ Copy this message and paste it into the AI you already use. The guide it will fo
 
 ```text
 I want you to install KOS, a system for keeping my projects, tasks, decisions and ideas in my own files.
-The guide is the INSTALL.md file at https://github.com/juanaustral/kos-template (use the latest version published in Releases). If you can't open the link, ask me to attach the ZIP.
+Use the v1.8.0-rc.1 preview (https://github.com/juanaustral/kos-template/releases/tag/v1.8.0-rc.1), not the latest release. The guide is https://github.com/juanaustral/kos-template/blob/v1.8.0-rc.1/INSTALL.md and the ZIP is https://github.com/juanaustral/kos-template/archive/refs/tags/v1.8.0-rc.1.zip
+If you can't open the links, ask me to attach the ZIP.
 Read all of it and follow it. First tell me what you can do here (use a terminal, create and edit files, or only read and answer) and which path you will take.
 Ask me all the questions at once. Get my OK before you install programs, touch a folder that already has things in it, change this app's settings or publish anything.
 Don't make up information about me. If something fails, tell me; don't say it is installed unless you have checked.

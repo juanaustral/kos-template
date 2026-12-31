@@ -1,5 +1,15 @@
 # Cambios
 
+## 1.8.0-rc.1 — 2026-12-31
+Versión previa. La estable sigue siendo la 1.7.1.
+- Instalar pidiéndoselo a tu IA: un mensaje para copiar, `INSTALAR.md` e `INSTALL.md` (con terminal, creando archivos o solo leyendo) y guías para Claude y ChatGPT de escritorio.
+- Nuevo `tools/kos_comprobar.rb`: comprueba que la instalación quedó bien.
+- Instalador: `--trato` vos o usted, instalación sin preguntas y mensajes más claros cuando algo falta.
+- Crear un proyecto y cambiar su estado con una orden (`proyecto nuevo`, `proyecto estado`), en español e inglés.
+- `lista --seccion` agrega la fila en la tabla elegida.
+- Recetas de uso diario reescritas con las órdenes de `kos_write.rb`: anotar, buscar, tareas, decisiones, proyectos, «qué espera de mí», preferencias y cierre.
+- El nombre del dueño sale de `kos.yaml`; la vista de pendientes es `projects/pendientes.md` y no pisa un archivo escrito a mano.
+
 ## 1.7.1 — 2026-10-29
 - Documentación al día con la protección de 1.7: README (beneficios), `tools/README.md` (herramientas nuevas), `registry/README.md` (zonas), regla 8 de `ONBOARDING/README.md` y enlaces a la guía de protección desde los capítulos de zonas, seguridad y varias IAs, en español e inglés.
 

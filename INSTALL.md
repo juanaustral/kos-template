@@ -8,13 +8,14 @@ Copy this and paste it into your AI:
 
 ```text
 I want you to install KOS, a system for keeping my projects, tasks, decisions and ideas in my own files.
-The guide is the INSTALL.md file at https://github.com/juanaustral/kos-template (use the latest version published in Releases). If you can't open the link, ask me to attach the ZIP.
+Use the v1.8.0-rc.1 preview (https://github.com/juanaustral/kos-template/releases/tag/v1.8.0-rc.1), not the latest release. The guide is https://github.com/juanaustral/kos-template/blob/v1.8.0-rc.1/INSTALL.md and the ZIP is https://github.com/juanaustral/kos-template/archive/refs/tags/v1.8.0-rc.1.zip
+If you can't open the links, ask me to attach the ZIP.
 Read all of it and follow it. First tell me what you can do here (use a terminal, create and edit files, or only read and answer) and which path you will take.
 Ask me all the questions at once. Get my OK before you install programs, touch a folder that already has things in it, change this app's settings or publish anything.
 Don't make up information about me. If something fails, tell me; don't say it is installed unless you have checked.
 ```
 
-Guides by app (also installed with your KOS): [Claude desktop](https://github.com/juanaustral/kos-template/blob/main/i18n/en/docs/manual/14-claude-desktop.md) and [ChatGPT desktop](https://github.com/juanaustral/kos-template/blob/main/i18n/en/docs/manual/15-chatgpt-desktop.md).
+Guides by app (also installed with your KOS): [Claude desktop](https://github.com/juanaustral/kos-template/blob/v1.8.0-rc.1/i18n/en/docs/manual/14-claude-desktop.md) and [ChatGPT desktop](https://github.com/juanaustral/kos-template/blob/v1.8.0-rc.1/i18n/en/docs/manual/15-chatgpt-desktop.md).
 
 The rest is for the AI.
 
@@ -71,7 +72,7 @@ Then check the versions again. If they can't be installed, say so and use path B
 
 ### 3. Download KOS
 
-Download the KOS ZIP from the latest version in [Releases](https://github.com/juanaustral/kos-template/releases/latest) to a temporary folder and unzip it. If you can't download it, ask the person to do it and tell you where it is. Don't clone the public repository.
+Download the [KOS ZIP of the v1.8.0-rc.1 preview](https://github.com/juanaustral/kos-template/archive/refs/tags/v1.8.0-rc.1.zip) ([release notes](https://github.com/juanaustral/kos-template/releases/tag/v1.8.0-rc.1)) to a temporary folder and unzip it. If you can't download it, ask the person to do it and tell you where it is. Don't clone the public repository.
 
 Copy the contents of the folder inside the ZIP, including hidden files (the ones starting with a dot), to the chosen folder. If that folder already has files, don't mix them: say so and ask. If KOS is already installed there, stop: to update it see the maintenance page of its manual, `docs/manual/07-maintenance.md`.
 
@@ -138,6 +139,8 @@ My memory and source of truth is KOS, at PATH. Before working, read its AGENTS.m
 
 In Claude Code it goes in `~/.claude/CLAUDE.md`; in Codex, in `~/.codex/AGENTS.md`. For other AIs see `docs/manual/03-connect-your-ais.md` in the installed KOS.
 
+If the person doesn't give the OK, change nothing and go on to step 8. Explain that KOS works the same when its folder is opened as the working folder, and list this connection under `Pending:`.
+
 ### 8. Wrap up
 
 Say where KOS is and ask the person to open a new conversation in that folder and type: "Read AGENTS.md and summarize KOS in five lines."
@@ -159,7 +162,7 @@ Pending: <what is left and one single next action>
 
 Without commands, KOS stays as folders and files with rules. The automatic error check, the history that lets you undo and the protection are missing. Tell the person before starting. Once they have an AI with a terminal, it is best to install again with path A in another folder and ask it to move over what was written in `knowledge/`, `projects/` and `decisions/`.
 
-First the person downloads the ZIP of the latest version from [Releases](https://github.com/juanaustral/kos-template/releases/latest) and unzips it.
+First the person downloads the [ZIP of the v1.8.0-rc.1 preview](https://github.com/juanaustral/kos-template/archive/refs/tags/v1.8.0-rc.1.zip) ([release notes](https://github.com/juanaustral/kos-template/releases/tag/v1.8.0-rc.1)) and unzips it.
 
 ### B1: you can create and edit files
 

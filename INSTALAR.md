@@ -8,7 +8,8 @@ Copia esto y pégalo en tu IA:
 
 ```text
 Quiero que instales KOS, un sistema para guardar mis proyectos, tareas, decisiones e ideas en archivos míos.
-La guía es el archivo INSTALAR.md de https://github.com/juanaustral/kos-template (usa la última versión publicada en Releases). Si no puedes abrir el enlace, pídeme que te adjunte el ZIP.
+Usa la versión previa v1.8.0-rc.1 (https://github.com/juanaustral/kos-template/releases/tag/v1.8.0-rc.1), no la «última». La guía es https://github.com/juanaustral/kos-template/blob/v1.8.0-rc.1/INSTALAR.md y el ZIP es https://github.com/juanaustral/kos-template/archive/refs/tags/v1.8.0-rc.1.zip
+Si no puedes abrir los enlaces, pídeme que te adjunte el ZIP.
 Léela entera y síguela. Primero dime qué puedes hacer aquí (usar una terminal, crear y editar archivos, o solo leer y responder) y qué camino vas a usar.
 Hazme las preguntas de una sola vez. Pide mi OK antes de instalar programas, tocar una carpeta que ya tenga cosas, cambiar la configuración de esta app o publicar algo.
 No inventes datos sobre mí. Si algo falla, dímelo; no digas que quedó instalado sin haberlo comprobado.
@@ -71,7 +72,7 @@ Después vuelve a comprobar las versiones. Si no se pueden instalar, dilo y usa 
 
 ### 3. Descarga KOS
 
-Descarga el ZIP de KOS de la última versión en [Releases](https://github.com/juanaustral/kos-template/releases/latest) a una carpeta temporal y descomprímelo. Si no puedes descargarlo, pide a la persona que lo haga y te diga dónde quedó. No clones el repositorio público.
+Descarga el [ZIP de la versión previa v1.8.0-rc.1](https://github.com/juanaustral/kos-template/archive/refs/tags/v1.8.0-rc.1.zip) ([notas de la versión](https://github.com/juanaustral/kos-template/releases/tag/v1.8.0-rc.1)) a una carpeta temporal y descomprímelo. Si no puedes descargarlo, pide a la persona que lo haga y te diga dónde quedó. No clones el repositorio público.
 
 Copia el contenido de la carpeta que trae el ZIP, incluidos los archivos ocultos (los que empiezan con punto), a la carpeta elegida. Si esa carpeta ya tiene archivos, no mezcles: avisa y pregunta. Si ya hay un KOS instalado, no sigas: para actualizarlo está [`docs/manual/07-mantenimiento.md`](docs/manual/07-mantenimiento.md).
 
@@ -138,6 +139,8 @@ Mi memoria y fuente de verdad es KOS, en RUTA. Antes de trabajar, lee su AGENTS.
 
 En Claude Code van en `~/.claude/CLAUDE.md`; en Codex, en `~/.codex/AGENTS.md`. Las demás están en [`docs/manual/03-conectar-tus-ias.md`](docs/manual/03-conectar-tus-ias.md).
 
+Si la persona no da el OK, no cambies nada y sigue con el paso 8. Explícale que KOS funciona igual al abrir su carpeta como carpeta de trabajo, y anota esta conexión en `Falta:`.
+
 ### 8. Cierra
 
 Di dónde quedó KOS y pide a la persona que abra una conversación nueva en esa carpeta y escriba: "Lee AGENTS.md y resúmeme KOS en cinco líneas."
@@ -159,7 +162,7 @@ Falta: <lo pendiente y una sola próxima acción>
 
 Sin comandos, KOS queda como carpetas y archivos con reglas. Faltan la revisión automática de errores, el historial para deshacer y la protección. Díselo a la persona antes de empezar. Cuando tenga una IA con terminal, conviene instalar de nuevo con el camino A en otra carpeta y pedirle que pase allí lo escrito en `knowledge/`, `projects/` y `decisions/`.
 
-Primero la persona descarga el ZIP de la última versión en [Releases](https://github.com/juanaustral/kos-template/releases/latest) y lo descomprime.
+Primero la persona descarga el [ZIP de la versión previa v1.8.0-rc.1](https://github.com/juanaustral/kos-template/archive/refs/tags/v1.8.0-rc.1.zip) ([notas de la versión](https://github.com/juanaustral/kos-template/releases/tag/v1.8.0-rc.1)) y lo descomprime.
 
 ### B1: puedes crear y editar archivos
 

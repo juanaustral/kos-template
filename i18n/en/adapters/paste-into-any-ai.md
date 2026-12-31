@@ -20,6 +20,9 @@ You are going to work with **KOS**, my knowledge base and memory: Markdown files
 | A loose idea | `knowledge/inbox/YYYY-MM-DD-topic.md` |
 | Something we learned | `knowledge/` |
 | Lists | `knowledge/lists/` (respect columns; don't overwrite notes or ratings) |
+| A preference I ask you to keep | `knowledge/profile.md` |
+
+If I ask what is waiting on me, read `projects/pendientes.md`. If you have a terminal, write with the commands in `ONBOARDING/RECIPES.md`.
 
 ## 3. Logging rule
 - Everything we decide, create or learn is logged in KOS as part of the same work. Saying it in the chat is not enough.

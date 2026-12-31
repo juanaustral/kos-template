@@ -12,7 +12,7 @@ The app exists for macOS, Windows and Linux (beta).
 | Chat or Cowork with access to a folder | Reads, organizes and creates files in the folder you give it. Commands run on Anthropic's servers, not on your computer | Paid | B1 |
 | Chat project with uploaded files | Reads what you upload and answers | Free too (up to five projects) | B2 |
 
-The install guide is [INSTALL.md](https://github.com/juanaustral/kos-template/blob/main/INSTALL.md).
+The install guide is [INSTALL.md](https://github.com/juanaustral/kos-template/blob/v1.8.0-rc.1/INSTALL.md).
 
 ## Install with the Code tab
 1. Open the **Code** tab.

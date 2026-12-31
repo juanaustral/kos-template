@@ -1,5 +1,15 @@
 # Changelog
 
+## 1.8.0-rc.1 — 2026-12-31
+Preview release. 1.7.1 is still the stable one.
+- Install by asking your AI: one message to copy, `INSTALAR.md` and `INSTALL.md` (with a terminal, creating files or only reading) and guides for Claude and ChatGPT desktop.
+- New `tools/kos_comprobar.rb`: checks that the installation is complete.
+- Installer: `--trato` vos or usted, install without questions and clearer messages when something is missing.
+- Create a project and change its status with one command (`project new`, `project status`), in Spanish and English.
+- `list --section` adds the row to the table you choose.
+- Daily-use recipes rewritten around the `kos_write.rb` commands: write down, find, tasks, decisions, projects, "what is waiting on me", preferences and closing.
+- The owner name comes from `kos.yaml`; the pending view is `projects/pendientes.md` and never overwrites a file written by hand.
+
 ## 1.7.1 — 2026-10-29
 - Documentation up to date with 1.7 protection: README (benefits), `tools/README.md` (new tools), `registry/README.md` (zones), rule 8 of `ONBOARDING/README.md`, and links to the protection guide from the zones, security and several-AIs chapters, in Spanish and English.
 

@@ -72,6 +72,17 @@ Si falta fecha u hora, pregunta; si no hay, escribe `pendiente de aclaración`. 
 ruby tools/kos_write.rb --agente IA lista --lista software.md --fila "| Estado | Nombre | Categoría | Uso | Link | Nota | Fuente |"
 ```
 
+## Anotar una película, serie o libro
+- El archivo que vale está en `knowledge/lists/` (`movies.md`, `series.md` o `books.md`). Los de `modules/` son moldes: no escribas en ellos.
+- Si no existe, las listas están apagadas. Pregunta a {{OWNER_NAME}} si quiere activarlas y no escribas nada hasta que diga que sí.
+- Con terminal, actívalas y después sigue la receta «Agregar una película», que aparece al final de este archivo:
+```bash
+ruby tools/kos_init.rb --solo-modulo listas
+git add knowledge/lists ONBOARDING/RECETAS.md kos.yaml .kos
+git commit -m "Activar listas"
+```
+- Sin terminal, con su OK copia el molde de `modules/listas/lists/` a `knowledge/lists/` y anota ahí según `modules/listas/recetas.md`.
+
 ## Guardar una preferencia o un dato sobre {{OWNER_NAME}}
 - No lo guardes en tu memoria.
 - Si {{OWNER_NAME}} lo dice y pide que quede («de ahora en adelante…», «anota que prefiero…»), agrégalo en su sección de `knowledge/profile.md` con `archivo`. Si es de un solo proyecto, va en su `project.md`.
@@ -81,6 +92,6 @@ ruby tools/kos_write.rb --agente IA lista --lista software.md --fila "| Estado |
 ```bash
 ruby tools/kos_write.rb --agente IA cierre
 ```
-Lista lo que escribiste con `kos_write.rb` en las últimas tres horas. Copia las dos primeras líneas, añade cómo comprobaste el resultado del trabajo y escribe tú la tercera: lo pendiente y una sola próxima acción, o `nada`. No entregues el texto entre paréntesis.
+Lista lo que escribiste con `kos_write.rb` en las últimas tres horas. Copia las dos primeras líneas, añade cómo comprobaste el resultado del trabajo y escribe tú la tercera: lo pendiente y una sola próxima acción, o `nada`. La completas en tu respuesta y no hace falta guardarla. No entregues el texto entre paréntesis.
 
 <!-- kos:modulos -->

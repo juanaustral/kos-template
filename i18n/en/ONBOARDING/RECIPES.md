@@ -72,6 +72,17 @@ If date or time is missing, ask; if there is none, write `to be clarified`. KOS 
 ruby tools/kos_write.rb --agent AI list --list software.md --row "| Status | Name | Category | Use | Link | Note | Source |"
 ```
 
+## Write down a movie, series or book
+- The file that counts is in `knowledge/lists/` (`movies.md`, `series.md` or `books.md`). The ones in `modules/` are templates: do not write in them.
+- If it does not exist, lists are off. Ask {{OWNER_NAME}} whether to turn them on and write nothing until they say yes.
+- With a terminal, turn them on and then follow the "Add a movie" recipe, which appears at the end of this file:
+```bash
+ruby tools/kos_init.rb --solo-modulo lists
+git add knowledge/lists ONBOARDING/RECIPES.md kos.yaml .kos
+git commit -m "Turn on lists"
+```
+- Without a terminal, with their OK copy the template from `modules/lists/lists/` to `knowledge/lists/` and write there following `modules/lists/recipes.md`.
+
 ## Save a preference or a fact about {{OWNER_NAME}}
 - Do not keep it in your memory.
 - If {{OWNER_NAME}} says it and asks to keep it ("from now on…", "note that I prefer…"), add it to its section of `knowledge/profile.md` with `file`. If it applies to one project only, it goes in its `project.md`.
@@ -81,6 +92,6 @@ ruby tools/kos_write.rb --agent AI list --list software.md --row "| Status | Nam
 ```bash
 ruby tools/kos_write.rb --agent AI closing
 ```
-It lists what you wrote with `kos_write.rb` in the last three hours. Copy the first two lines, add how you checked the result of the work, and write the third one yourself: what is still pending and a single next action, or `nothing`. Do not hand over the text in parentheses.
+It lists what you wrote with `kos_write.rb` in the last three hours. Copy the first two lines, add how you checked the result of the work, and write the third one yourself: what is still pending and a single next action, or `nothing`. You fill it in within your reply and do not need to save it. Do not hand over the text in parentheses.
 
 <!-- kos:modules -->

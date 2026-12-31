@@ -31,11 +31,11 @@ The rest is for the AI.
 
 | What you can do | Path |
 |---|---|
-| Run commands on the person's computer and create files there | [A](#path-a-with-a-terminal) |
-| Create and edit files in the person's folder, without running commands on their computer | [B1](#b1-you-can-create-and-edit-files) |
+| Run commands on the same folder where KOS will live | [A](#path-a-with-a-terminal) |
+| Create and edit files in that folder, without running commands on it | [B1](#b1-you-can-create-and-edit-files) |
 | Only read what is attached and answer | [B2](#b2-you-can-only-read-and-answer) |
 
-If your commands run on a server and not on the person's computer, that does not count as a terminal for this guide: use B1 or B2.
+Path A applies even if the folder is on the person's own server. If your commands run in a separate environment, which is not where KOS will live, use B1 or B2.
 
 ## Path A: with a terminal
 

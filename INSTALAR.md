@@ -31,11 +31,11 @@ Lo que sigue son las instrucciones para la IA.
 
 | Lo que puedes hacer | Camino |
 |---|---|
-| Ejecutar comandos en la computadora de la persona y crear archivos allí | [A](#camino-a-con-terminal) |
-| Crear y editar archivos en una carpeta de la persona, sin ejecutar comandos en su computadora | [B1](#b1-puedes-crear-y-editar-archivos) |
+| Ejecutar comandos sobre la misma carpeta donde va a vivir KOS | [A](#camino-a-con-terminal) |
+| Crear y editar archivos en esa carpeta, sin ejecutar comandos sobre ella | [B1](#b1-puedes-crear-y-editar-archivos) |
 | Solo leer lo que te adjuntan y responder | [B2](#b2-solo-puedes-leer-y-responder) |
 
-Si tus comandos se ejecutan en un servidor y no en la computadora de la persona, no cuenta como terminal para esta guía: usa B1 o B2.
+El camino A vale aunque la carpeta esté en un servidor propio de la persona. Si tus comandos corren en un entorno aparte, que no es donde va a vivir KOS, usa B1 o B2.
 
 ## Camino A: con terminal
 

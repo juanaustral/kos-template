@@ -156,7 +156,8 @@ end
 # 9. Filas borradas y ya commiteadas: las detecta comparando contra KOS_BASE (como en CI).
 with_copy("filas") do |copy|
   init(copy, "--modulos", "listas")
-  check(copy.join(".git/hooks/pre-commit").executable?, "no se instaló el hook pre-commit")
+  hp, = run("git", "-C", copy.to_s, "config", "core.hooksPath")
+  check(hp.strip == "tools/hooks" && copy.join("tools/hooks/pre-commit").executable?, "no se instaló el hook pre-commit")
   g = ->(*a) { run("git", "-C", copy.to_s, "-c", "user.name=t", "-c", "user.email=t@t", *a) }
   movies = copy.join("knowledge/lists/movies.md")
   movies.write(movies.read + "| Película de prueba | 2010 |\n")

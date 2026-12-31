@@ -47,7 +47,7 @@ Solo **Base** es fuente de verdad vigente. Entrada nunca manda.
 - **Tuyo, para siempre.** Markdown, YAML y CSV se leen con cualquier editor. Git guarda el historial y te deja deshacer.
 - **Sin servicio ni cuenta.** No es una app ni una suscripción: son archivos en tu carpeta y en tu repositorio privado.
 - **Las mismas skills para todas tus IAs.** Una sola copia en `skills/`, con casos de prueba y tu aprobación antes de cada cambio.
-- **Lo crítico no cambia sin tu aprobación.** Las reglas, las herramientas y el historial de Git solo se tocan con tu OK por email (código y PIN), y una herramienta te dice qué nivel de protección tienes de verdad.
+- **Lo crítico no cambia sin tu aprobación.** Las reglas, las herramientas y el historial de Git solo se tocan con tu PIN (el email te avisa de cada pedido), y una herramienta te dice qué nivel de protección tienes de verdad.
 
 ### Descargar (gratis)
 
@@ -114,9 +114,9 @@ En un KOS en inglés, la herramienta usa comandos y archivos en inglés (`propos
 
 ### Protección
 
-Tu KOS puede evitar que una IA (o un error) cambie lo importante sin que lo sepas. Lo común es libre; lo **crítico** (reglas, herramientas, historial de Git, borrados masivos) solo cambia con tu aprobación: te llega un email con el cambio exacto y un código, y lo confirmas con tu PIN.
+Tu KOS puede evitar que una IA (o un error) cambie lo importante sin que lo sepas. Lo común es libre; lo **crítico** (reglas, herramientas, historial de Git, borrados masivos) solo cambia con tu aprobación: te llega un aviso por email con el cambio exacto, y lo confirmas con tu PIN.
 
-- **Tres niveles, dichos con honestidad.** 1 guía y detección; 2 + aprobación por email; 3 cerrado (servidor Linux, la IA con un usuario sin privilegios). En un equipo personal con la IA como tu usuario, el techo es el 2; una IA como administrador no queda frenada por nada de esto.
+- **Tres niveles, dichos con honestidad.** 1 guía y detección; 2 + aprobación con PIN; 3 cerrado (servidor Linux, la IA con un usuario sin privilegios). En un equipo personal con la IA como tu usuario, el techo es el 2; una IA como administrador no queda frenada por nada de esto.
 - **Compruébalo.** `ruby tools/kos_proteccion.rb nivel` dice tu nivel y `ataque` intenta saltear las barreras.
 - Guía: [`docs/manual/13-proteccion.md`](docs/manual/13-proteccion.md).
 
@@ -217,7 +217,7 @@ Only **Base** is the current source of truth. Inbox never overrides.
 - **Yours, long term.** Markdown, YAML and CSV open in any editor. Git keeps the history and lets you undo.
 - **No service, no account.** It is not an app or a subscription: it is files in your folder and your private repository.
 - **The same skills for all your AIs.** One copy in `skills/`, with test cases and your approval before every change.
-- **Critical things don't change without your approval.** The rules, the tools and Git history are only touched with your OK by email (code and PIN), and a tool tells you which protection level you really have.
+- **Critical things don't change without your approval.** The rules, the tools and Git history are only touched with your PIN (an email notifies you of each request), and a tool tells you which protection level you really have.
 
 ### Download (free)
 
@@ -286,9 +286,9 @@ In a Spanish KOS the tool uses Spanish commands and file names (`proponer`, `apr
 
 ### Protection
 
-Your KOS can keep an AI (or a mistake) from changing what matters without you knowing. Ordinary things are free; **critical** things (rules, tools, Git history, mass deletions) only change with your approval: you get an email with the exact change and a code, and you confirm it with your PIN.
+Your KOS can keep an AI (or a mistake) from changing what matters without you knowing. Ordinary things are free; **critical** things (rules, tools, Git history, mass deletions) only change with your approval: you get an email notice with the exact change, and you confirm it with your PIN.
 
-- **Three levels, stated honestly.** 1 guidance and detection; 2 + email approval; 3 closed (Linux server, the AI as an unprivileged user). On a personal computer with the AI running as your user the ceiling is 2; an AI running as administrator is not stopped by any of this.
+- **Three levels, stated honestly.** 1 guidance and detection; 2 + PIN approval; 3 closed (Linux server, the AI as an unprivileged user). On a personal computer with the AI running as your user the ceiling is 2; an AI running as administrator is not stopped by any of this.
 - **Check it.** `ruby tools/kos_proteccion.rb nivel` tells you your level and `ataque` tries to bypass the barriers.
 - Guide: `docs/manual/13-protection.md` (installed with the English KOS).
 

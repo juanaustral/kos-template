@@ -35,7 +35,7 @@ module KosComoServicio
       begin
         entrada = File.binread(args[i + 1]) # se lee con los permisos de quien llama; `kos` no tiene por qué verlo
       rescue SystemCallError => e
-        abort "No puedo leer #{args[i + 1]}: #{e.message}"
+        abort((ENV["KOS_LANG"] ? ENV["KOS_LANG"] == "en" : (File.read(File.join(raiz.to_s, "kos.yaml"))[/^lang:\s*(\w+)/, 1] == "en" rescue false)) ? "Cannot read #{args[i + 1]}: #{e.message}" : "No puedo leer #{args[i + 1]}: #{e.message}")
       end
       args[i + 1] = "-"
     end

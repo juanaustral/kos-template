@@ -14,10 +14,13 @@ module KosAprobacion
   ROOT = Pathname.new(ENV["KOS_ROOT"] || File.join(__dir__, "..", "..")).expand_path
   ESTADO = Pathname.new(ENV["KOS_ESTADO"] || "/var/lib/kos")
   CONFIG = Pathname.new(ENV["KOS_CONFIG"] || "/etc/kos/aprobacion.json")
-  VIDA_CODIGO = 900          # el código vence a los 15 minutos
+  VIDA_SOLICITUD = 3600      # la solicitud vence a los 60 minutos
   INTENTOS_POR_SOLICITUD = 3
   FALLOS_GLOBALES = 5        # fallos de PIN/código en una hora y se traba una hora
   PBKDF2_VUELTAS = 200_000
+
+  def self.en? = (ENV["KOS_LANG"] ? ENV["KOS_LANG"] == "en" : (File.read(ROOT.join("kos.yaml"))[/^lang:\s*(\w+)/, 1] == "en" rescue false))
+  def self.t(es, en) = en? ? en : es
 
   def self.secreto_path = ESTADO.join("secreto.json")
   def self.log_path = ESTADO.join("aprobaciones.log")
@@ -59,7 +62,7 @@ module KosAprobacion
       @test ||= ENV["KOS_TEST_ENTRADA"].split("\n")
       return @test.shift.to_s
     end
-    abort("Esto se hace en una terminal real (SSH al servidor), no desde el chat de una IA.") unless $stdin.tty?
+    abort(t("Esto se hace en una terminal real (SSH al servidor), no desde el chat de una IA.", "This must be done in a real terminal (SSH to the server), not from an AI chat.")) unless $stdin.tty?
     require "io/console"
     $stderr.print mensaje
     valor = oculto ? $stdin.noecho(&:gets) : $stdin.gets

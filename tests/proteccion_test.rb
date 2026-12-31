@@ -18,7 +18,7 @@ Dir.mktmpdir("kos-proteccion-test-") do |tmp|
 
   out, st = run.call("kos_proteccion.rb", "nivel")
   fallas << "nivel no informa: #{out}" unless st.success? && out =~ /nivel [01] de 3/ && out.include?("Zonas definidas")
-  fallas << "dice que hay aprobación activa sin PIN" if out =~ /Aprobación por email activa.*sí/
+  fallas << "dice que hay aprobación activa sin PIN" if out =~ /Aprobación con PIN activa.*sí/
   _, st = run.call("kos_proteccion.rb", "nivel", "--exigir", "3")
   fallas << "--exigir 3 no falló en un KOS sin proteger" if st.success?
   out, st = run.call("kos_proteccion.rb", "ataque")
@@ -31,10 +31,17 @@ Dir.mktmpdir("kos-proteccion-test-") do |tmp|
   Open3.capture2e("git", "-C", kos, "config", "core.hooksPath", "tools/hooks")
   out, = run.call("kos_proteccion.rb", "nivel")
   fallas << "con PIN, correo y hook el nivel no llegó a 2: #{out.lines.first}" unless out.include?("nivel 2 de 3") || out.include?("nivel 3 de 3")
+  # Mensajes y comandos en inglés
+  out, st = Open3.capture2e(env.merge("KOS_LANG" => "en"), "ruby", File.join(kos, "tools/kos_proteccion.rb"), "level")
+  fallas << "level no habla inglés: #{out.lines.first}" unless st.success? && out.include?("Protection of this KOS") && out.include?("Zones defined")
+  out, = Open3.capture2e(env.merge("KOS_LANG" => "en"), "ruby", File.join(kos, "tools/kos_proteccion.rb"), "attack")
+  fallas << "attack no habla inglés: #{out.lines.first}" unless out.include?("Attack test") && out.include?("write AGENTS.md through kos_write")
+  out, = Open3.capture2e(env.merge("KOS_LANG" => "en"), "ruby", File.join(kos, "tools/kos_proteger.rb"), "--agents", "ana")
+  fallas << "kos_proteger --agents no habla inglés: #{out}" unless out.include?("add --close to apply it")
   # El modo de prueba de kos_proteger no cambia nada
   antes = Dir.glob(File.join(kos, "**/*"), File::FNM_DOTMATCH).size
   out, st = run.call("kos_proteger.rb", "--agentes", "ana")
-  fallas << "kos_proteger sin --cerrar no explicó qué haría: #{out}" unless st.success? && out.include?("agregá --cerrar")
+  fallas << "kos_proteger sin --cerrar no explicó qué haría: #{out}" unless st.success? && out.include?("agrega --cerrar")
   fallas << "kos_proteger sin --cerrar cambió archivos" unless Dir.glob(File.join(kos, "**/*"), File::FNM_DOTMATCH).size == antes
   _, st = run.call("kos_proteger.rb", "--cerrar")
   fallas << "kos_proteger --cerrar sin --agentes no abortó" if st.success?

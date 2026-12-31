@@ -46,6 +46,7 @@ CLAIMS_FILE = ROOT.join(".git/kos-claims.json")
 TODAY = Date.today.iso8601
 # Formatos según el idioma del KOS (kos.yaml → lang: en); sin kos.yaml o sin lang, español.
 EN = (File.read(ROOT.join("kos.yaml"))[/^lang:\s*(\w+)/, 1] == "en" rescue false)
+def t(es, en) = (ENV["KOS_LANG"] ? ENV["KOS_LANG"] == "en" : EN) ? en : es
 L = if EN
       { tasks: "tasks.md", created: "created", done: "done", proposed: "proposed",
         sections: { "Por hacer" => "To do", "En curso" => "In progress", "Hechas" => "Done", "Bloqueadas" => "Blocked", "Backlog" => "Backlog" },
@@ -67,26 +68,36 @@ class KosError < StandardError
   end
 end
 
+# Comandos y opciones también en inglés (los nombres en español siguen valiendo).
+OPT_EN = { "--project" => "--proyecto", "--text" => "--texto", "--section" => "--seccion", "--search" => "--buscar", "--title" => "--titulo",
+           "--file" => "--archivo", "--list" => "--lista", "--row" => "--fila", "--path" => "--ruta", "--note" => "--nota", "--since" => "--desde",
+           "--message" => "--mensaje", "--minutes" => "--minutos", "--done" => "--hecha", "--detail" => "--detalle", "--agent" => "--agente",
+           "--help" => "--ayuda" }.freeze
+OP_EN = { "task" => "tarea", "list" => "lista", "file" => "archivo", "take" => "tomar", "release" => "soltar", "claims" => "reclamos", "closing" => "cierre" }.freeze
+SUB_EN = { "add" => "agregar", "close" => "cerrar" }.freeze
+ARGV.map! { |a| OPT_EN.fetch(a, a) }
 opts = { seccion: "Por hacer", minutos: 30, desde: "12 hours ago" }
 parser = OptionParser.new do |o|
-  o.banner = "Uso: ruby tools/kos_write.rb --agente NOMBRE <operación> [opciones]"
+  o.banner = t("Uso: ruby tools/kos_write.rb --agente NOMBRE <operación> [opciones]", "Usage: ruby tools/kos_write.rb --agent NAME <operation> [options]")
   o.on("--agente NOMBRE") { |v| opts[:agente] = v }
   %i[proyecto texto seccion buscar titulo archivo lista fila ruta nota desde mensaje].each do |k|
     o.on("--#{k} VALOR") { |v| opts[k] = v }
   end
   o.on("--minutos N", Integer) { |v| opts[:minutos] = v }
-  o.on("--hecha", "La tarea se registra ya hecha") { opts[:hecha] = true }
-  o.on("--detalle TEXTO", "Segunda línea, sangrada") { |v| opts[:detalle] = v }
+  o.on("--hecha", t("La tarea se registra ya hecha", "The task is recorded as already done")) { opts[:hecha] = true }
+  o.on("--detalle TEXTO", t("Segunda línea, sangrada", "Second line, indented")) { |v| opts[:detalle] = v }
   o.on("--ayuda") { puts File.read(__FILE__)[/^# kos_write.*?^# Sale con[^\n]*/m].gsub(/^# ?/, ""); exit }
 end
 parser.parse!
 op = ARGV.shift
+op = OP_EN.fetch(op, op)
 sub = ARGV.shift if op == "tarea"
+sub = SUB_EN.fetch(sub, sub) if sub
 agente = (opts[:agente] || ENV["KOS_AGENTE"]).to_s.strip.downcase
 
 def git(*args, env: {}, stdin: nil, ok: true)
   out, err, st = Open3.capture3(env, "git", "-C", ROOT.to_s, *args, stdin_data: stdin.to_s, binmode: true)
-  raise KosError, "git #{args.first} falló: #{err.strip[0, 300]}" if ok && !st.success?
+  raise KosError, t("git #{args.first} falló: #{err.strip[0, 300]}", "git #{args.first} failed: #{err.strip[0, 300]}") if ok && !st.success?
   [out.force_encoding(Encoding::UTF_8), st.success?]
 end
 
@@ -104,7 +115,7 @@ def with_lock(timeout = 120)
     File.chmod(MODO_ARCHIVO, LOCK_FILE) rescue nil # con umask 022 quedaría cerrado para los otros usuarios del grupo
     deadline = Time.now + timeout
     until f.flock(File::LOCK_EX | File::LOCK_NB)
-      raise KosError, "KOS ocupado más de #{timeout}s (candado #{LOCK_FILE})" if Time.now > deadline
+      raise KosError, t("KOS ocupado más de #{timeout}s (candado #{LOCK_FILE})", "KOS busy for more than #{timeout}s (lock #{LOCK_FILE})") if Time.now > deadline
       sleep 0.2
     end
     yield
@@ -115,11 +126,11 @@ def read_body(opts)
   return opts[:texto] if opts[:texto]
   return $stdin.read if opts[:archivo] == "-"
   return File.read(opts[:archivo], encoding: "utf-8") if opts[:archivo]
-  raise KosError.new("Falta --texto o --archivo", 2)
+  raise KosError.new(t("Falta --texto o --archivo", "Missing --texto or --archivo"), 2)
 end
 
 def need(opts, *keys)
-  keys.each { |k| raise KosError.new("Falta --#{k}", 2) if opts[k].to_s.strip.empty? }
+  keys.each { |k| raise KosError.new(t("Falta --#{k}", "Missing --#{k}"), 2) if opts[k].to_s.strip.empty? }
 end
 
 def free_path(rel)
@@ -165,7 +176,7 @@ end
 # changes: { "ruta" => ->(texto_o_nil) { nuevo_texto } }
 def transact(changes, agente, message)
   changes.each_key do |rel|
-    raise KosError.new("#{rel} es zona crítica: no se escribe con kos_write. Requiere la aprobación del titular: tools/kos_aprobar.rb solicitar.", 4) if zona_critica?(rel)
+    raise KosError.new(t("#{rel} es zona crítica: no se escribe con kos_write. Requiere la aprobación del titular: tools/kos_aprobar.rb solicitar.", "#{rel} is in the critical zone: it is not written with kos_write. It needs the owner's approval: tools/kos_aprobar.rb request."), 4) if zona_critica?(rel)
   end
   3.times do
     head, = git("rev-parse", "HEAD")
@@ -189,7 +200,7 @@ def transact(changes, agente, message)
       tree.strip!
       head_tree, = git("rev-parse", "#{head}^{tree}")
       fresh = validation_errors(tree) - validation_errors(head_tree.strip)
-      raise KosError, "La validación falló; no se escribió nada:\n#{fresh.join("\n")}" unless fresh.empty?
+      raise KosError, t("La validación falló; no se escribió nada:\n#{fresh.join("\n")}", "Validation failed; nothing was written:\n#{fresh.join("\n")}") unless fresh.empty?
 
       author = { "GIT_AUTHOR_NAME" => agente.split(/[\/_-]/).map(&:capitalize).join("/"),
                  "GIT_AUTHOR_EMAIL" => "#{agente.tr("/", "-")}@kos.local" }
@@ -210,7 +221,7 @@ def transact(changes, agente, message)
       return commit
     end
   end
-  raise KosError, "HEAD cambió tres veces seguidas; probá de nuevo"
+  raise KosError, t("HEAD cambió tres veces seguidas; prueba de nuevo", "HEAD changed three times in a row; try again")
 end
 
 # Deja el índice compartido igual a HEAD para ese archivo, salvo que otro agente tenga algo preparado ahí.
@@ -224,7 +235,7 @@ def sync_index(rel, old_head, new_text)
     return if ok
     sleep 0.5
   end
-  warn "Aviso: no pude actualizar el índice para #{rel} (index.lock ocupado); git status puede mostrarlo raro."
+  warn t("Aviso: no pude actualizar el índice para #{rel} (index.lock ocupado); git status puede mostrarlo raro.", "Note: could not update the index for #{rel} (index.lock busy); git status may look odd.")
 end
 
 # --- Reclamos ---
@@ -242,14 +253,14 @@ end
 
 def warn_claim(proyecto, agente)
   c = claims[proyecto]
-  warn "Aviso: #{c["agente"]} está trabajando en #{proyecto} hasta #{c["hasta"][11, 5]} (#{c["nota"]})" if c && c["agente"] != agente
+  warn t("Aviso: #{c["agente"]} está trabajando en #{proyecto} hasta #{c["hasta"][11, 5]} (#{c["nota"]})", "Note: #{c["agente"]} is working on #{proyecto} until #{c["hasta"][11, 5]} (#{c["nota"]})") if c && c["agente"] != agente
 end
 
 # --- Operaciones sobre texto ---
 def insert_in_section(text, section, line)
-  raise KosError, "El archivo no existe en HEAD" if text.nil?
+  raise KosError, t("El archivo no existe en HEAD", "The file does not exist in HEAD") if text.nil?
   lines = text.lines
-  i = lines.index { |l| l.strip == "## #{section}" } or raise KosError, "No hay sección '## #{section}'"
+  i = lines.index { |l| l.strip == "## #{section}" } or raise KosError, t("No hay sección '## #{section}'", "There is no section '## #{section}'")
   j = i + 1
   j += 1 while lines[j]&.strip&.empty?
   lines.insert(j, "#{line}\n")
@@ -258,11 +269,11 @@ def insert_in_section(text, section, line)
 end
 
 def close_task(text, needle)
-  raise KosError, "El archivo no existe en HEAD" if text.nil?
+  raise KosError, t("El archivo no existe en HEAD", "The file does not exist in HEAD") if text.nil?
   lines = text.lines
   hits = lines.each_index.select { |k| lines[k].start_with?("- [ ]") && lines[k].downcase.include?(needle.downcase) }
-  raise KosError, "Ninguna tarea abierta contiene '#{needle}'" if hits.empty?
-  raise KosError, "Hay #{hits.size} tareas abiertas con '#{needle}'; sé más preciso" if hits.size > 1
+  raise KosError, t("Ninguna tarea abierta contiene '#{needle}'", "No open task contains '#{needle}'") if hits.empty?
+  raise KosError, t("Hay #{hits.size} tareas abiertas con '#{needle}'; sé más preciso", "#{hits.size} open tasks contain '#{needle}'; be more specific") if hits.size > 1
   k = hits.first
   block = [lines[k]]
   block << lines[k + block.size] while lines[k + block.size]&.match?(/\A {2,}\S/)
@@ -272,16 +283,16 @@ def close_task(text, needle)
 end
 
 def append_table_row(text, row)
-  raise KosError, "La lista no existe en HEAD" if text.nil?
+  raise KosError, t("La lista no existe en HEAD", "The list does not exist in HEAD") if text.nil?
   lines = text.lines
-  last = lines.rindex { |l| l.start_with?("|") } or raise KosError, "La lista no tiene tabla"
+  last = lines.rindex { |l| l.start_with?("|") } or raise KosError, t("La lista no tiene tabla", "The list has no table")
   lines.insert(last + 1, "#{row.strip}\n")
   lines.join
 end
 
 begin
   if %w[tarea inbox decision lista archivo tomar soltar].include?(op) && !agente.match?(%r{\A[a-z0-9][a-z0-9/_-]{0,30}\z})
-    raise KosError.new("Falta --agente (ej.: claude, codex, cursor/agente) o KOS_AGENTE", 2)
+    raise KosError.new(t("Falta --agente (ej.: claude, codex, cursor/agente) o KOS_AGENTE", "Missing --agente (e.g. claude, codex, cursor/agent) or KOS_AGENTE"), 2)
   end
 
   case [op, sub]
@@ -329,22 +340,22 @@ begin
   in ["archivo", nil]
     need(opts, :ruta)
     rel = Pathname.new(opts[:ruta]).cleanpath.to_s
-    raise KosError.new("Ruta fuera de KOS o interna: #{rel}", 2) if rel.start_with?("/", "..", ".git/") || rel == ".git"
+    raise KosError.new(t("Ruta fuera de KOS o interna: #{rel}", "Path outside KOS or internal: #{rel}"), 2) if rel.start_with?("/", "..", ".git/") || rel == ".git"
     body = read_body(opts)
     with_lock do
       disk = ROOT.join(rel).file? ? File.read(ROOT.join(rel), encoding: "utf-8") : nil
-      raise KosError, "#{rel} tiene cambios sin commitear de otro agente; no lo piso" if disk && disk != head_text(rel)
-      puts transact({ rel => ->(_) { body } }, agente, opts[:mensaje] || "#{rel.split("/")[0, 2].join("/")}: actualizado")
+      raise KosError, t("#{rel} tiene cambios sin commitear de otro agente; no lo piso", "#{rel} has uncommitted changes from another agent; not overwriting it") if disk && disk != head_text(rel)
+      puts transact({ rel => ->(_) { body } }, agente, opts[:mensaje] || t("#{rel.split("/")[0, 2].join("/")}: actualizado", "#{rel.split("/")[0, 2].join("/")}: updated"))
     end
   in ["tomar", nil]
     need(opts, :proyecto)
     with_lock do
       data = claims
       c = data[opts[:proyecto]]
-      raise KosError.new("#{c["agente"]} ya está en #{opts[:proyecto]} hasta #{c["hasta"][11, 5]} (#{c["nota"]})", 3) if c && c["agente"] != agente
+      raise KosError.new(t("#{c["agente"]} ya está en #{opts[:proyecto]} hasta #{c["hasta"][11, 5]} (#{c["nota"]})", "#{c["agente"]} is already on #{opts[:proyecto]} until #{c["hasta"][11, 5]} (#{c["nota"]})"), 3) if c && c["agente"] != agente
       data[opts[:proyecto]] = { "agente" => agente, "hasta" => (Time.now + opts[:minutos] * 60).iso8601, "nota" => opts[:nota].to_s }
       save_claims(data)
-      puts "#{agente} tomó #{opts[:proyecto]} por #{opts[:minutos]} min"
+      puts t("#{agente} tomó #{opts[:proyecto]} por #{opts[:minutos]} min", "#{agente} took #{opts[:proyecto]} for #{opts[:minutos]} min")
     end
   in ["soltar", nil]
     need(opts, :proyecto)
@@ -352,21 +363,21 @@ begin
       data = claims
       data.delete(opts[:proyecto]) if data.dig(opts[:proyecto], "agente") == agente
       save_claims(data)
-      puts "#{agente} soltó #{opts[:proyecto]}"
+      puts t("#{agente} soltó #{opts[:proyecto]}", "#{agente} released #{opts[:proyecto]}")
     end
   in ["reclamos", nil]
     list = claims
-    puts list.empty? ? "Nadie tiene proyectos tomados." : list.map { |p, c| "#{p}: #{c["agente"]} hasta #{c["hasta"][11, 5]} #{c["nota"]}" }
+    puts list.empty? ? t("Nadie tiene proyectos tomados.", "No projects are taken.") : list.map { |p, c| t("#{p}: #{c["agente"]} hasta #{c["hasta"][11, 5]} #{c["nota"]}", "#{p}: #{c["agente"]} until #{c["hasta"][11, 5]} #{c["nota"]}") }
   in ["cierre", nil]
-    raise KosError.new("Falta --agente", 2) if agente.empty?
+    raise KosError.new(t("Falta --agente", "Missing --agente"), 2) if agente.empty?
     out, = git("log", "--author=#{agente.tr("/", "-")}@kos.local", "--since=#{opts[:desde]}", "--name-only", "--format=")
     files = out.lines.map(&:strip).reject(&:empty?).uniq
     vout, = Open3.capture2e("ruby", ROOT.join("tools/kos_validate.rb").to_s, ROOT.to_s)
-    puts "Registrado en KOS: #{files.empty? ? "nada para registrar" : files.join(", ")}"
-    puts "Comprobado con: validador — #{vout[/Errores: \d+/] || "sin resultado"}"
-    puts "Falta: (completar)"
+    puts t("Registrado en KOS: #{files.empty? ? "nada para registrar" : files.join(", ")}", "Logged in KOS: #{files.empty? ? "nothing to log" : files.join(", ")}")
+    puts t("Comprobado con: validador — #{vout[/Errores: \d+/] || "sin resultado"}", "Verified with: validator — #{vout[/Errores: \d+/] || "no result"}")
+    puts t("Falta: (completar)", "Missing: (fill in)")
   else
-    raise KosError.new(parser.banner + "\nOperaciones: tarea agregar|cerrar, inbox, decision, lista, archivo, tomar, soltar, reclamos, cierre. Ayuda: --ayuda", 2)
+    raise KosError.new(parser.banner + t("\nOperaciones: tarea agregar|cerrar, inbox, decision, lista, archivo, tomar, soltar, reclamos, cierre. Ayuda: --ayuda", "\nOperations: task add|close, inbox, decision, list, file, take, release, claims, closing (the Spanish names also work). Help: --help"), 2)
   end
 rescue KosError => e
   warn e.message

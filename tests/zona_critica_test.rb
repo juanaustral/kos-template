@@ -9,7 +9,7 @@ fallas = []
 Dir.mktmpdir("kos-zona-test") do |t|
   kos = File.join(t, "kos")
   FileUtils.mkdir_p(kos)
-  system("rsync", "-rl", "--exclude", ".git", "--exclude", "backups", "--exclude", "exports", "--exclude", "__pycache__", "#{raiz}/", "#{kos}/")
+  system("rsync", "-rl", "--exclude", ".git", "--exclude", "backups", "--exclude", "exports", "--exclude", "__pycache__", "--exclude", ".venv", "--exclude", "ms-playwright", "--exclude", "node_modules", "#{raiz}/", "#{kos}/")
   Dir.chdir(kos) { system("git", "init", "-q", "-b", "main", "."); %w[user.name user.email].each { |k| system("git", "config", k, "t") }; system("git", "add", "-A"); system("git", "commit", "-q", "-m", "base") }
   tmp = File.join(t, "x.md"); File.write(tmp, "contenido\n")
   escribe = ->(ruta) { Open3.capture2e({ "KOS_ROOT" => kos }, "ruby", File.join(kos, "tools/kos_write.rb"), "--agente", "prueba", "archivo", "--ruta", ruta, "--archivo", tmp) }

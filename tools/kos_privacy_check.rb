@@ -14,13 +14,15 @@ ARGV.map! { |a| a.dup.force_encoding(Encoding::UTF_8) }
 require "optparse"
 require "pathname"
 require "open3"
+EN = (ENV["KOS_LANG"] ? ENV["KOS_LANG"] == "en" : (File.read(File.join(__dir__, "..", "kos.yaml"))[/^lang:\s*(\w+)/, 1] == "en" rescue false))
+def t(es, en) = EN ? en : es
 
 opts = {}
 OptionParser.new do |o|
   o.on("--denylist ARCHIVO") { |v| opts[:denylist] = v }
   o.on("--historial") { opts[:historial] = true }
 end.parse!
-abort "Falta --denylist <archivo>" unless opts[:denylist] && File.file?(opts[:denylist])
+abort t("Falta --denylist <archivo>", "Missing --denylist <file>") unless opts[:denylist] && File.file?(opts[:denylist])
 root = Pathname.new(ARGV[0] || ".").expand_path
 deny_path = Pathname.new(opts[:denylist]).expand_path
 
@@ -53,11 +55,11 @@ if opts[:historial] && root.join(".git").exist?
   check.("historial", out.force_encoding(Encoding::UTF_8))
 end
 
-puts "Chequeo de privacidad: #{terms.size} términos, #{files.size} archivos#{opts[:historial] ? " + historial" : ""}"
+puts t("Chequeo de privacidad: #{terms.size} términos, #{files.size} archivos#{opts[:historial] ? " + historial" : ""}", "Privacy check: #{terms.size} terms, #{files.size} files#{opts[:historial] ? " + history" : ""}")
 if hits.empty?
-  puts "OK — 0 coincidencias."
+  puts t("OK — 0 coincidencias.", "OK — 0 matches.")
   exit 0
 end
-puts "#{hits.size} coincidencias:"
+puts t("#{hits.size} coincidencias:", "#{hits.size} matches:")
 hits.first(200).each { |h| puts "  #{h}" }
 exit 1

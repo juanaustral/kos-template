@@ -10,7 +10,7 @@ They only use local files: they don't call any AI or external service. They need
 | `kos_sync.rb` | The only pull/push with GitHub (for cron) | `ruby tools/kos_sync.rb [--simular]` |
 | `kos_doctor.rb` | Health check: locks, forgotten changes, sync, index, validator | `ruby tools/kos_doctor.rb [--arreglar] [--silencioso]` |
 | `kos_skills.rb` | Skills shared between AIs: propose, approve, import | `ruby tools/kos_skills.rb estado` |
-| `kos_aprobar.rb` | Email approval of critical changes, with a code and a PIN | `ruby tools/kos_aprobar.rb solicitar --descripcion "..." --patch change.diff`; `aplicar --id <n>`; `probar-correo` |
+| `kos_aprobar.rb` | Approval of critical changes with your PIN (email notifies) | `ruby tools/kos_aprobar.rb solicitar --descripcion "..." --patch change.diff`; `aplicar --id <n>`; `probar-correo` |
 | `kos_pin.rb` | Creates your approval PIN (in a real terminal) | `ruby tools/kos_pin.rb`, `--reset` |
 | `kos_proteccion.rb` | Your protection level and an attack test | `ruby tools/kos_proteccion.rb nivel [--exigir 2]`, `ataque` |
 | `kos_proteger.rb` | Closes a Linux server (`kos` user, minimal sudo); reversible | `ruby tools/kos_proteger.rb --agentes ana,bot [--cerrar]`, `--abrir` |

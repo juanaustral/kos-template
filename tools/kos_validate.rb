@@ -22,6 +22,8 @@ rescue ArgumentError
   path.to_s
 end
 
+EN = (ENV["KOS_LANG"] ? ENV["KOS_LANG"] == "en" : (File.read(ROOT.join("kos.yaml"))[/^lang:\s*(\w+)/, 1] == "en" rescue false))
+def t(es, en) = EN ? en : es
 def add(list, code, file, message)
   list << { code: code, file: relative(file), message: message }
 end
@@ -40,9 +42,9 @@ end
 %w[README.md AGENTS.md kos.yaml ONBOARDING/README.md knowledge/README.md registry/projects.yaml].each do |path|
   file = ROOT.join(path)
   if !file.file?
-    add(errors, "required-file-missing", file, "Archivo crítico ausente")
+    add(errors, "required-file-missing", file, t("Archivo crítico ausente", "Critical file missing"))
   elsif file.read.strip.empty?
-    add(errors, "required-file-empty", file, "Archivo crítico vacío")
+    add(errors, "required-file-empty", file, t("Archivo crítico vacío", "Critical file empty"))
   end
 end
 
@@ -74,7 +76,7 @@ rescue StandardError
   nil
 end
 if !registry.is_a?(Hash) || !registry["projects"].is_a?(Array)
-  add(errors, "registry-missing", registry_file, "No existe un registro de proyectos válido")
+  add(errors, "registry-missing", registry_file, t("No existe un registro de proyectos válido", "There is no valid project registry"))
   registry = { "projects" => [] }
 end
 registry_ids = registry["projects"].map { |p| p["id"].to_s }
@@ -85,7 +87,7 @@ project_dirs = Dir[ROOT.join("projects/*").to_s].select { |p| File.directory?(p)
 
 lifecycles = %w[active paused finished archived]
 registry["projects"].each do |p|
-  add(errors, "lifecycle-invalid", registry_file, "#{p["id"]}: #{p["lifecycle"]} (usa #{lifecycles.join(", ")})") unless lifecycles.include?(p["lifecycle"])
+  add(errors, "lifecycle-invalid", registry_file, t("#{p["id"]}: #{p["lifecycle"]} (usa #{lifecycles.join(", ")})", "#{p["id"]}: #{p["lifecycle"]} (use #{lifecycles.join(", ")})")) unless lifecycles.include?(p["lifecycle"])
 end
 
 project_dirs.each do |id|
@@ -98,10 +100,10 @@ project_dirs.each do |id|
   begin
     manifest = load_yaml_file(manifest_file)
     add(errors, "manifest-id-mismatch", manifest_file, "#{manifest["project_id"]} != #{id}") unless manifest["project_id"] == id
-    add(errors, "memory-scope-invalid", manifest_file, "Debe ser project:#{id}") unless manifest.dig("memory", "scope") == "project:#{id}"
-    add(errors, "cross-project-open", manifest_file, "cross_project debe ser deny") unless manifest.dig("memory", "cross_project") == "deny"
+    add(errors, "memory-scope-invalid", manifest_file, t("Debe ser project:#{id}", "Must be project:#{id}")) unless manifest.dig("memory", "scope") == "project:#{id}"
+    add(errors, "cross-project-open", manifest_file, t("cross_project debe ser deny", "cross_project must be deny")) unless manifest.dig("memory", "cross_project") == "deny"
     Array(manifest.dig("tools", "write")).each do |target|
-      add(errors, "write-scope-broad", manifest_file, "#{target} (solo projects/#{id})") unless target == "projects/#{id}"
+      add(errors, "write-scope-broad", manifest_file, t("#{target} (solo projects/#{id})", "#{target} (only projects/#{id})")) unless target == "projects/#{id}"
     end
   rescue StandardError
     # El error de YAML ya quedó registrado.
@@ -120,16 +122,16 @@ registry["projects"].each do |p|
   if project_file.file?
     estado = project_file.read.lines.find { |l| l.start_with?("Estado:", "Status:") }
     if estado.nil?
-      add(errors, "estado-missing", project_file, "Falta la línea Estado: (o Status:)")
+      add(errors, "estado-missing", project_file, t("Falta la línea Estado: (o Status:)", "Missing the Estado: (or Status:) line"))
     elsif state_head.(estado).match?(closed_pattern) != closed
-      add(errors, "estado-incongruente", project_file, "registro: #{p["lifecycle"]} / #{estado.strip}")
+      add(errors, "estado-incongruente", project_file, t("registro: #{p["lifecycle"]} / #{estado.strip}", "registry: #{p["lifecycle"]} / #{estado.strip}"))
     end
   end
   row = index_lines.find { |l| l.start_with?("|") && l.include?("`projects/#{id}`") }
   if row.nil?
     add(errors, "index-row-missing", index_file, id)
   elsif state_head.(row.split("|")[2]).match?(closed_pattern) != closed
-    add(errors, "index-incongruente", index_file, "#{id}: registro #{p["lifecycle"]} / índice: #{row.split("|")[2].strip}")
+    add(errors, "index-incongruente", index_file, t("#{id}: registro #{p["lifecycle"]} / índice: #{row.split("|")[2].strip}", "#{id}: registry #{p["lifecycle"]} / index: #{row.split("|")[2].strip}"))
   end
 end
 
@@ -143,9 +145,9 @@ if pr_check
         repo, number = a ? [a, b] : [c, d]
         state = `gh pr view #{number} --repo #{repo} --json state -q .state 2>/dev/null`.strip
         if state.empty?
-          add(warnings, "pr-unverified", file, "línea #{i + 1}: no se pudo consultar #{repo}##{number}")
+          add(warnings, "pr-unverified", file, t("línea #{i + 1}: no se pudo consultar #{repo}##{number}", "line #{i + 1}: could not query #{repo}##{number}"))
         elsif state == "MERGED"
-          add(errors, "tarea-abierta-con-pr-mergeado", file, "línea #{i + 1}: #{repo}##{number} ya está mergeado")
+          add(errors, "tarea-abierta-con-pr-mergeado", file, t("línea #{i + 1}: #{repo}##{number} ya está mergeado", "line #{i + 1}: #{repo}##{number} is already merged"))
         end
       end
     end
@@ -177,7 +179,7 @@ files_in(["*.{md,yaml,yml}", "{ONBOARDING,knowledge,projects,registry,templates,
   text = (file.read rescue next)
   next unless text.valid_encoding?
   secret_patterns.each do |name, pattern|
-    add(errors, "possible-secret-#{name}", file, "Patrón sensible detectado") if text.match?(pattern)
+    add(errors, "possible-secret-#{name}", file, t("Patrón sensible detectado", "Sensitive pattern detected")) if text.match?(pattern)
   end
 end
 
@@ -192,21 +194,21 @@ end
   fecha_col, cat_col, monto_col, moneda_col = mod[:cols]
   begin
     cats = categorias.file? ? CSV.read(categorias.to_s, headers: true, encoding: "bom|utf-8").map { |r| r["id"] } : []
-    add(errors, "csv-categorias-missing", categorias, "Falta #{mod[:cats]}") unless categorias.file?
+    add(errors, "csv-categorias-missing", categorias, t("Falta #{mod[:cats]}", "Missing #{mod[:cats]}")) unless categorias.file?
     rows = CSV.read(gastos.to_s, headers: true, encoding: "bom|utf-8")
-    add(errors, "csv-header", gastos, "Cabecera esperada: #{mod[:cols].join(",")}") unless rows.headers == mod[:cols]
+    add(errors, "csv-header", gastos, t("Cabecera esperada: #{mod[:cols].join(",")}", "Expected header: #{mod[:cols].join(",")}")) unless rows.headers == mod[:cols]
     previous = ""
     rows.each_with_index do |r, i|
       line = i + 2
-      add(errors, "csv-categoria", gastos, "línea #{line}: categoría desconocida (#{r[cat_col]})") unless cats.include?(r[cat_col])
-      add(errors, "csv-monto", gastos, "línea #{line}: monto no numérico") unless r[monto_col].to_s.match?(/\A-?\d+(\.\d+)?\z/)
-      add(errors, "csv-moneda", gastos, "línea #{line}: moneda de tres letras") unless r[moneda_col].to_s.match?(/\A[A-Z]{3}\z/)
+      add(errors, "csv-categoria", gastos, t("línea #{line}: categoría desconocida (#{r[cat_col]})", "line #{line}: unknown category (#{r[cat_col]})")) unless cats.include?(r[cat_col])
+      add(errors, "csv-monto", gastos, t("línea #{line}: monto no numérico", "line #{line}: non-numeric amount")) unless r[monto_col].to_s.match?(/\A-?\d+(\.\d+)?\z/)
+      add(errors, "csv-moneda", gastos, t("línea #{line}: moneda de tres letras", "line #{line}: three-letter currency")) unless r[moneda_col].to_s.match?(/\A[A-Z]{3}\z/)
       fecha = r[fecha_col].to_s
       if fecha.match?(/\A\d{4}-\d{2}-\d{2}\z/)
-        add(errors, "csv-orden", gastos, "línea #{line}: fecha fuera de orden (#{fecha} después de #{previous})") if fecha < previous
+        add(errors, "csv-orden", gastos, t("línea #{line}: fecha fuera de orden (#{fecha} después de #{previous})", "line #{line}: date out of order (#{fecha} after #{previous})")) if fecha < previous
         previous = fecha
       else
-        add(errors, "csv-fecha", gastos, "línea #{line}: fecha no ISO (AAAA-MM-DD)")
+        add(errors, "csv-fecha", gastos, t("línea #{line}: fecha no ISO (AAAA-MM-DD)", "line #{line}: date is not ISO (YYYY-MM-DD)"))
       end
     end
   rescue StandardError => e
@@ -230,7 +232,7 @@ if rows_check && ENV["KOS_ALLOW_ROW_DROP"] != "1" && !row_drop_allowed && ROOT.j
     next if old.empty?
     before = old.lines.count { |l| l.start_with?("|") }
     after = file.read.lines.count { |l| l.start_with?("|") }
-    add(errors, "list-rows-dropped", file, "#{before} -> #{after} filas de tabla") if after < before
+    add(errors, "list-rows-dropped", file, t("#{before} -> #{after} filas de tabla", "#{before} -> #{after} table rows")) if after < before
   end
 end
 
@@ -244,7 +246,7 @@ end
 
 # --- Actualización: conflictos pendientes (archivos .kos-new) ---
 Dir.glob(ROOT.join("**/*.kos-new").to_s, File::FNM_DOTMATCH).each do |p|
-  add(warnings, "update-conflict", Pathname.new(p), "Versión nueva sin revisar: compárala con el archivo original y bórrala")
+  add(warnings, "update-conflict", Pathname.new(p), t("Versión nueva sin revisar: compárala con el archivo original y bórrala", "New version not reviewed: compare it with the original file and delete it"))
 end
 
 # --- Instalación: no quedan marcadores {{...}} sin completar ---
@@ -255,13 +257,13 @@ if installed
     text.scan(/\{\{[A-Z_]+\}\}/).uniq.each { |m| add(errors, "placeholder-pendiente", file, m) }
   end
 else
-  add(warnings, "kos-no-instalado", ROOT.join("kos.yaml"), "Corre ruby tools/kos_init.rb (in English: ruby tools/kos_init.rb --lang en)")
+  add(warnings, "kos-no-instalado", ROOT.join("kos.yaml"), t("Corre ruby tools/kos_init.rb (in English: ruby tools/kos_init.rb --lang en)", "Run ruby tools/kos_init.rb --lang en"))
 end
 
-puts "Validador de KOS"
-puts "Raíz: #{ROOT}"
-puts "YAML: #{yaml_files.size} | Markdown: #{markdown_files.size} | Proyectos: #{registry["projects"].size}"
-puts "Errores: #{errors.size} | Advertencias: #{warnings.size}"
+puts t("Validador de KOS", "KOS validator")
+puts t("Raíz: #{ROOT}", "Root: #{ROOT}")
+puts t("YAML: #{yaml_files.size} | Markdown: #{markdown_files.size} | Proyectos: #{registry["projects"].size}", "YAML: #{yaml_files.size} | Markdown: #{markdown_files.size} | Projects: #{registry["projects"].size}")
+puts "Errores: #{errors.size} | Advertencias: #{warnings.size}#{EN ? "  (errors: #{errors.size}, warnings: #{warnings.size})" : ""}" # esta línea la leen otras herramientas: los dos primeros rótulos no se traducen
 errors.each { |f| puts "ERROR [#{f[:code]}] #{f[:file]} — #{f[:message]}" }
-warnings.each { |f| puts "AVISO [#{f[:code]}] #{f[:file]} — #{f[:message]}" }
+warnings.each { |f| puts "#{EN ? "WARNING" : "AVISO"} [#{f[:code]}] #{f[:file]} — #{f[:message]}" }
 exit(errors.empty? ? 0 : 1)

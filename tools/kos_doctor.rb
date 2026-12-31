@@ -26,6 +26,9 @@ require_relative "lib/kos_como_servicio"
 KosComoServicio.relanzar(File.realpath(__FILE__), ROOT) unless Process.uid.zero?
 CERRADO = KosComoServicio.cerrado?(ROOT)
 File.umask(0o022) if CERRADO
+EN = (ENV["KOS_LANG"] ? ENV["KOS_LANG"] == "en" : (File.read(ROOT.join("kos.yaml"))[/^lang:\s*(\w+)/, 1] == "en" rescue false))
+def t(es, en) = EN ? en : es
+ARGV.map! { |a| { "--fix" => "--arreglar", "--quiet" => "--silencioso", "--seen" => "--visto" }.fetch(a, a) } # también en inglés
 arreglar = ARGV.include?("--arreglar")
 silencioso = ARGV.include?("--silencioso")
 problems = []
@@ -59,8 +62,8 @@ if bad.any?
       bad.each { |p| File.chmod(File.lstat(p).mode & ~0o022, p) if (File.lstat(p).mode & 0o022).positive? rescue nil }
     end
     left = bad.count { |p| (st = File.lstat(p) rescue nil) && (st.uid != kos_uid || (st.mode & 0o022).positive?) }
-    fixed << "dueño y permisos de #{bad.size - left} archivos (modo cerrado)" if bad.size > left
-    problems << "#{left} archivos fuera del modo cerrado (correr como root)" if left.positive?
+    fixed << t("dueño y permisos de #{bad.size - left} archivos (modo cerrado)", "owner and permissions of #{bad.size - left} files (closed mode)") if bad.size > left
+    problems << t("#{left} archivos fuera del modo cerrado (correr como root)", "#{left} files outside closed mode (run as root)") if left.positive?
   elsif arreglar
     bad.each do |p|
       File.chmod(File.lstat(p).mode | 0o020 | (File.directory?(p) ? 0o2000 : 0), p)
@@ -69,10 +72,10 @@ if bad.any?
       next
     end
     left = bad.count { |p| File.exist?(p) && ((File.lstat(p).mode & 0o020).zero? || (group && File.lstat(p).gid != group)) }
-    fixed << "permisos de grupo en #{bad.size - left} archivos"
-    problems << "#{left} archivos sin escritura de grupo (correr como root)" if left.positive?
+    fixed << t("permisos de grupo en #{bad.size - left} archivos", "group permissions on #{bad.size - left} files")
+    problems << t("#{left} archivos sin escritura de grupo (correr como root)", "#{left} files without group write (run as root)") if left.positive?
   else
-    problems << (CERRADO ? "#{bad.size} archivos que no son de `kos` o admiten escritura ajena (ej.: #{bad.first.delete_prefix("#{ROOT}/")})" : "#{bad.size} archivos sin escritura de grupo (ej.: #{bad.first.delete_prefix("#{ROOT}/")})")
+    problems << (CERRADO ? t("#{bad.size} archivos que no son de `kos` o admiten escritura ajena (ej.: #{bad.first.delete_prefix("#{ROOT}/")})", "#{bad.size} files that are not owned by `kos` or allow foreign writes (e.g. #{bad.first.delete_prefix("#{ROOT}/")})") : t("#{bad.size} archivos sin escritura de grupo (ej.: #{bad.first.delete_prefix("#{ROOT}/")})", "#{bad.size} files without group write (e.g. #{bad.first.delete_prefix("#{ROOT}/")})"))
   end
 end
 
@@ -82,16 +85,16 @@ if lock.exist? && Time.now - lock.mtime > 600
   running = (Open3.capture2("pgrep", "-x", "git")[0].strip rescue "") # sin pgrep (Windows): se asume que no corre
   if running.empty? && arreglar
     lock.delete
-    fixed << "borrado un .git/index.lock abandonado"
+    fixed << t("borrado un .git/index.lock abandonado", "removed an abandoned .git/index.lock")
   else
-    problems << ".git/index.lock tiene #{((Time.now - lock.mtime) / 60).round} min#{running.empty? ? " (abandonado)" : ""}"
+    problems << t(".git/index.lock tiene #{((Time.now - lock.mtime) / 60).round} min#{running.empty? ? " (abandonado)" : ""}", ".git/index.lock is #{((Time.now - lock.mtime) / 60).round} min old#{running.empty? ? " (abandoned)" : ""}")
   end
 end
 
 # 3. Temporales de escrituras interrumpidas.
 Dir.glob(ROOT.join("**/.*.kos-tmp-*").to_s, File::FNM_DOTMATCH).each do |p|
   next unless Time.now - File.mtime(p) > 600
-  arreglar ? (File.delete(p) && fixed << "temporal borrado: #{p.delete_prefix("#{ROOT}/")}") : problems << "temporal abandonado: #{p.delete_prefix("#{ROOT}/")}"
+  arreglar ? (File.delete(p) && fixed << t("temporal borrado: #{p.delete_prefix("#{ROOT}/")}", "temp file removed: #{p.delete_prefix("#{ROOT}/")}")) : problems << t("temporal abandonado: #{p.delete_prefix("#{ROOT}/")}", "abandoned temp file: #{p.delete_prefix("#{ROOT}/")}")
 end
 
 # 4. Reclamos vencidos.
@@ -101,7 +104,7 @@ if claims_file.file?
   vivos = data.select { |_k, c| (Time.parse(c["hasta"]) rescue Time.at(0)) > Time.now }
   if vivos.size != data.size && arreglar
     File.write(claims_file, JSON.pretty_generate(vivos))
-    fixed << "#{data.size - vivos.size} reclamos vencidos limpiados"
+    fixed << t("#{data.size - vivos.size} reclamos vencidos limpiados", "#{data.size - vivos.size} expired claims cleaned")
   end
 end
 
@@ -110,7 +113,7 @@ viejos = git("status", "--porcelain").lines.map { |l| l[3..].strip.delete('"') }
   path = ROOT.join(rel)
   path.exist? && Time.now - path.mtime > 7200
 end
-problems << "#{viejos.size} cambios sin commitear hace más de 2 h: #{viejos.first(3).join(", ")}" if viejos.any?
+problems << t("#{viejos.size} cambios sin commitear hace más de 2 h: #{viejos.first(3).join(", ")}", "#{viejos.size} changes uncommitted for over 2 h: #{viejos.first(3).join(", ")}") if viejos.any?
 
 # 6. Sincronización con GitHub (la hace kos_sync.rb; solo se revisa si alguna vez corrió).
 sync_file = ROOT.join(".git/kos-sync.json")
@@ -118,7 +121,7 @@ if sync_file.file?
   s = JSON.parse(sync_file.read) rescue {}
   edad = Time.now - (Time.parse(s["fecha"]) rescue Time.at(0))
   problems << "kos_sync: #{s["mensaje"]}" if s["ok"] == false
-  problems << "kos_sync no corre hace #{(edad / 60).round} min" if edad > 1800
+  problems << t("kos_sync no corre hace #{(edad / 60).round} min", "kos_sync has not run for #{(edad / 60).round} min") if edad > 1800
 end
 
 # 7. Índice de decisiones: cada DEC con su fila, y el estado de la fila empieza igual que el del archivo.
@@ -129,9 +132,9 @@ if idx_file.file?
     id = File.basename(f)[/\ADEC-\d+/]
     status = File.read(f)[/^status:\s*(.+)$/, 1].to_s.strip.delete('"')
     if !rows.key?(id)
-      problems << "decisions/index.md no tiene fila para #{id}"
+      problems << t("decisions/index.md no tiene fila para #{id}", "decisions/index.md has no row for #{id}")
     elsif !status.empty? && rows[id].split.first.to_s.downcase != status.split.first.to_s.downcase
-      problems << "#{id}: estado en el índice «#{rows[id]}» y en el archivo «#{status}»"
+      problems << t("#{id}: estado en el índice «#{rows[id]}» y en el archivo «#{status}»", "#{id}: status in the index «#{rows[id]}» and in the file «#{status}»")
     end
   end
 end
@@ -149,7 +152,7 @@ if zonas
   rango = nil
   if previo && previo != head
     if !Open3.capture2e("git", "-C", ROOT.to_s, "merge-base", "--is-ancestor", previo, head)[1].success?
-      vigia << "historia de KOS reescrita: #{previo[0, 7]} ya no está en #{head[0, 7]} (cambio crítico)"
+      vigia << t("historia de KOS reescrita: #{previo[0, 7]} ya no está en #{head[0, 7]} (cambio crítico)", "KOS history rewritten: #{previo[0, 7]} is no longer in #{head[0, 7]} (critical change)")
     else
       rango = "#{previo}..#{head}"
     end
@@ -158,14 +161,16 @@ if zonas
     crit = Array(zonas.dig("critica", "rutas"))
     maxb = zonas.dig("critica", "borrados", "max_archivos_por_commit").to_i
     git("log", "--format=%H", rango).split.each do |c|
-      cambios = git("diff-tree", "--no-commit-id", "--name-status", "-r", "--root", c).lines.map { |l| l.strip.split("\t", 2) }
-      borrados = cambios.select { |st, _| st == "D" }.map(&:last)
+      # -M: un archivo movido (renombrado) no cuenta como borrado. Las carpetas de propuestas de skills se vacían al aprobar: tampoco cuentan.
+      cambios = git("diff-tree", "--no-commit-id", "--name-status", "-r", "-M", "--root", c).lines.map { |l| l.strip.split("\t", 2) }
+      ignorar = Array(zonas.dig("critica", "borrados", "ignorar_rutas")).then { |l| l.empty? ? %w[skills/_propuestas/ skills/_proposals/] : l }
+      borrados = cambios.select { |st, _| st == "D" }.map(&:last).reject { |r| ignorar.any? { |i| r.start_with?(i) } }
       asunto = git("log", "-1", "--format=%an: %s", c).strip[0, 90]
-      vigia << "borrado masivo en #{c[0, 7]} (#{borrados.size} archivos): #{asunto}" if maxb.positive? && borrados.size > maxb
+      vigia << t("borrado masivo en #{c[0, 7]} (#{borrados.size} archivos): #{asunto}", "mass deletion in #{c[0, 7]} (#{borrados.size} files): #{asunto}") if maxb.positive? && borrados.size > maxb
       carpetas = borrados.map { |r| r[%r{\Aprojects/[^/]+/}] }.compact.uniq
       carpetas.each do |dir|
         quedan = git("ls-tree", "-r", "--name-only", c, dir).strip
-        vigia << "carpeta de proyecto borrada entera en #{c[0, 7]}: #{dir}" if quedan.empty?
+        vigia << t("carpeta de proyecto borrada entera en #{c[0, 7]}: #{dir}", "whole project folder deleted in #{c[0, 7]}: #{dir}") if quedan.empty?
       end
       tocadas = cambios.map(&:last).select { |r| crit.any? { |z| r == z || r.start_with?(z) } }
       next if tocadas.empty?
@@ -173,7 +178,7 @@ if zonas
       sec = KosAprobacion.leer_json(KosAprobacion.secreto_path, nil)
       base = sec && sec["activado_en_head"]
       if base && c != base && Open3.capture2e("git", "-C", ROOT.to_s, "merge-base", "--is-ancestor", base, c)[1].success? && !KosAprobacion.aprobados.include?(c)
-        vigia << "cambio crítico sin aprobación en #{c[0, 7]} (#{tocadas.first(3).join(", ")}): #{asunto}"
+        vigia << t("cambio crítico sin aprobación en #{c[0, 7]} (#{tocadas.first(3).join(", ")}): #{asunto}", "critical change without approval in #{c[0, 7]} (#{tocadas.first(3).join(", ")}): #{asunto}")
       end
       File.open(ROOT.join(".git/kos-vigia.log"), "a") { |f| f.puts "#{Time.now.utc.iso8601} #{c[0, 7]} critica: #{tocadas.first(5).join(", ")} | #{asunto}" }
     end
@@ -191,9 +196,9 @@ problems.concat(nuevas) unless visto
 if CERRADO && !git("config", "core.sharedRepository").strip.empty?
   if arreglar
     git("config", "--unset", "core.sharedRepository")
-    fixed << "core.sharedRepository quitado (modo cerrado)"
+    fixed << t("core.sharedRepository quitado (modo cerrado)", "core.sharedRepository removed (closed mode)")
   else
-    problems << "core.sharedRepository está activo en modo cerrado (correr con --arreglar)"
+    problems << t("core.sharedRepository está activo en modo cerrado (correr con --arreglar)", "core.sharedRepository is on in closed mode (run with --arreglar)")
   end
 end
 
@@ -203,9 +208,9 @@ if hp != "tools/hooks" || !ROOT.join("tools/hooks/pre-push").executable?
   if arreglar && ROOT.join("tools/hooks/pre-push").file?
     File.chmod(0o755, ROOT.join("tools/hooks/pre-push").to_s)
     git("config", "core.hooksPath", "tools/hooks")
-    fixed << "hooks de Git activados (core.hooksPath = tools/hooks)"
+    fixed << t("hooks de Git activados (core.hooksPath = tools/hooks)", "Git hooks enabled (core.hooksPath = tools/hooks)")
   else
-    problems << "hooks de Git sin activar (core.hooksPath != tools/hooks)"
+    problems << t("hooks de Git sin activar (core.hooksPath != tools/hooks)", "Git hooks not enabled (core.hooksPath != tools/hooks)")
   end
 end
 
@@ -215,13 +220,13 @@ ROOT.join(".git/kos-doctor.json").write(JSON.generate("fecha" => Time.now.utc.is
 # 8. Validador.
 vout, = Open3.capture2e("ruby", ROOT.join("tools/kos_validate.rb").to_s, ROOT.to_s)
 errores = vout[/Errores: (\d+)/, 1].to_i
-problems << "validador: #{errores} errores (#{vout.lines.grep(/\AERROR/).first.to_s.strip[0, 120]})" if errores.positive?
+problems << t("validador: #{errores} errores (#{vout.lines.grep(/\AERROR/).first.to_s.strip[0, 120]})", "validator: #{errores} errors (#{vout.lines.grep(/\AERROR/).first.to_s.strip[0, 120]})") if errores.positive?
 
 KosComoServicio.normalizar_dueno(ROOT)
 
 unless silencioso && problems.empty? && fixed.empty?
-  puts "KOS: todo bien." if problems.empty? && fixed.empty?
-  fixed.each { |f| puts "- KOS arreglado: #{f}" }
+  puts t("KOS: todo bien.", "KOS: all good.") if problems.empty? && fixed.empty?
+  fixed.each { |f| puts t("- KOS arreglado: #{f}", "- KOS fixed: #{f}") }
   problems.each { |p| puts "- KOS: #{p}" }
 end
 exit(problems.empty? ? 0 : 1)

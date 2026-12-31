@@ -19,29 +19,31 @@ require "digest"
 require "time"
 require "tmpdir"
 require "open3"
+EN = (ENV["KOS_LANG"] ? ENV["KOS_LANG"] == "en" : (File.read(File.join(__dir__, "..", "kos.yaml"))[/^lang:\s*(\w+)/, 1] == "en" rescue false))
+def t(es, en) = EN ? en : es
 
 def sha256(path) = Digest::SHA256.file(path).hexdigest
 
 if ARGV[0] == "--verify"
   bundle = Pathname.new(ARGV[1].to_s).expand_path
-  abort "No existe el respaldo: #{bundle}" unless bundle.file?
+  abort t("No existe el respaldo: #{bundle}", "Backup not found: #{bundle}") unless bundle.file?
   sums = Pathname.new("#{bundle}.sha256")
   if sums.file?
-    abort "El respaldo no coincide con su SHA256 (alterado o incompleto)." unless sha256(bundle) == sums.read.split(/\s+/).first
+    abort t("El respaldo no coincide con su SHA256 (alterado o incompleto).", "The backup does not match its SHA256 (altered or incomplete).") unless sha256(bundle) == sums.read.split(/\s+/).first
   else
-    puts "Aviso: no hay archivo .sha256; solo se prueba la extracción."
+    puts t("Aviso: no hay archivo .sha256; solo se prueba la extracción.", "Note: there is no .sha256 file; only extraction is tested.")
   end
   Dir.mktmpdir("kos-restore-") do |tmp|
-    abort "No se pudo extraer el respaldo." unless system("tar", "-xzf", bundle.to_s, "-C", tmp)
+    abort t("No se pudo extraer el respaldo.", "The backup could not be extracted.") unless system("tar", "-xzf", bundle.to_s, "-C", tmp)
     stdout, _stderr, status = Open3.capture3("ruby", File.join(tmp, "tools/kos_validate.rb"), tmp)
     puts stdout
-    abort "La restauración no pasa la validación." unless status.success?
+    abort t("La restauración no pasa la validación.", "The restore does not pass validation.") unless status.success?
     hist = File.join(tmp, "kos-historial.bundle")
     if File.file?(hist)
-      abort "El historial de Git del respaldo está dañado." unless system("git", "bundle", "verify", "-q", hist, out: File::NULL, err: File::NULL)
-      puts "Historial de Git: OK"
+      abort t("El historial de Git del respaldo está dañado.", "The Git history in the backup is damaged.") unless system("git", "bundle", "verify", "-q", hist, out: File::NULL, err: File::NULL)
+      puts t("Historial de Git: OK", "Git history: OK")
     end
-    puts "RESTAURACIÓN OK — #{bundle.basename} se extrae y valida."
+    puts t("RESTAURACIÓN OK — #{bundle.basename} se extrae y valida.", "RESTORE OK — #{bundle.basename} extracts and validates.")
   end
   exit 0
 end
@@ -56,15 +58,15 @@ exclusions = %w[--exclude=./.git --exclude=./backups --exclude=node_modules --ex
 history = root.join("kos-historial.bundle")
 if root.join(".git").exist?
   ok = system("git", "-C", root.to_s, "bundle", "create", "-q", history.to_s, "--all", err: File::NULL)
-  puts "Aviso: no se pudo guardar el historial de Git (¿sin commits?)." unless ok
+  puts t("Aviso: no se pudo guardar el historial de Git (¿sin commits?).", "Note: the Git history could not be saved (no commits?).") unless ok
 end
 begin
-  abort "Falló la creación del respaldo." unless system("tar", *exclusions, "-czf", bundle.to_s, "-C", root.to_s, ".")
+  abort t("Falló la creación del respaldo.", "Creating the backup failed.") unless system("tar", *exclusions, "-czf", bundle.to_s, "-C", root.to_s, ".")
 ensure
   FileUtils.rm_f(history)
 end
 digest = sha256(bundle)
 File.write("#{bundle}.sha256", "#{digest}  #{bundle.basename}\n")
-puts "Respaldo: #{bundle}"
+puts t("Respaldo: #{bundle}", "Backup: #{bundle}")
 puts "SHA256:   #{digest}"
-puts "Verificar: ruby tools/kos_backup.rb --verify #{bundle}"
+puts t("Verificar: ruby tools/kos_backup.rb --verify #{bundle}", "Verify: ruby tools/kos_backup.rb --verify #{bundle}")
